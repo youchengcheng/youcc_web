@@ -81,8 +81,8 @@ YouCC Blog 是一个前后端分离的个人博客系统，采用 **Nuxt 3 SSR**
 ```
 youcc_web/
 ├── docs/DEVELOPMENT.md   # 详细开发文档（唯一开发基准）
-├── blog-server/          # Spring Boot 后端
-├── blog-web/             # Nuxt 3 前端
+├── youcc-weblog/         # Spring Boot 后端
+├── youcc-vue/            # Nuxt 3 前端
 └── deploy/               # Docker Compose、Nginx、init.sql、环境变量样例
 ```
 
@@ -101,10 +101,10 @@ youcc_web/
 docker compose -f deploy/docker-compose.dev.yml up -d
 
 # 2. 启动后端（默认 dev profile，端口 8080）
-cd blog-server && mvn spring-boot:run
+cd youcc-weblog && mvn spring-boot:run
 
 # 3. 启动前端（端口 3000，/api 已自动代理到 8080）
-cd blog-web && npm install && npm run dev
+cd youcc-vue && npm install && npm run dev
 ```
 
 - 前台：<http://localhost:3000>

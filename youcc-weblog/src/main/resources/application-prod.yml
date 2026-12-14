@@ -1,0 +1,7 @@
+server:
+  # 位于 Nginx 之后，正确解析 X-Forwarded-* 头
+  forward-headers-strategy: framework
+
+logging:
+  level:
+    com.youcc.blog: info

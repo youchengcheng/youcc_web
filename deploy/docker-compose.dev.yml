@@ -1,0 +1,59 @@
+# 本地开发用依赖服务：仅 MySQL + MinIO（前后端在宿主机运行）
+# 用法：docker compose -f deploy/docker-compose.dev.yml up -d
+
+name: youcc-blog-dev
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: youcc-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-youcc_blog}
+      MYSQL_USER: ${MYSQL_USER:-blog}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-blog123456}
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 仅在数据卷首次初始化时执行
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    container_name: youcc-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-youcc}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-youcc123456}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web 控制台
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: youcc-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-youcc} ${MINIO_ROOT_PASSWORD:-youcc123456};
+      mc mb -p local/${MINIO_BUCKET:-youcc-blog} || true;
+      mc anonymous set download local/${MINIO_BUCKET:-youcc-blog};
+      exit 0;
+      "
+
+volumes:
+  mysql-data:
+  minio-data:

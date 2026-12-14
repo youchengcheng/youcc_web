@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* 深色模式：class 策略（配合 @nuxtjs/color-mode，SSR 阶段注入 html class） */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --color-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-muted: #6b7280;
+  --color-border: #e5e7eb;
+  --color-primary: #2563eb;
+}
+
+.dark {
+  --color-bg: #0f172a;
+  --color-text: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-border: #1e293b;
+  --color-primary: #60a5fa;
+}

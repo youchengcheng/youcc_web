@@ -63,7 +63,7 @@
 | D1 | 功能范围 | **完整版**：文章/分类标签/Markdown/登录/评论/搜索/归档/友链/关于/图片/统计/RSS/草稿自动保存/深色模式/SEO | 见第 5 章 |
 | D2 | 前端形态 | **Nuxt 3 SSR** | 公开页 SSR；`/admin/**` 降级 SPA |
 | D3 | 数据库/ORM | **MySQL 8 + MyBatis-Plus** | 不引入 ES，搜索用 FULLTEXT ngram |
-| D4 | 部署 | **Docker Compose**，部署到**已有的云服务器** | nginx / blog-web / blog-server / mysql / minio |
+| D4 | 部署 | **Docker Compose**，部署到**已有的云服务器** | nginx / youcc-vue / youcc-weblog / mysql / minio |
 | D5 | 图片存储 | **MinIO** | bucket 公开只读，经 Nginx 同域代理 `/media/` |
 | D6 | 评论策略 | **免审核直接展示** | IP 限流 + 蜜罐防刷，后台可隐藏/删除 |
 | D7 | 认证方式 | JWT（**Bearer Header**），后台 SPA 存储 token | 避开 Cookie CSRF 问题；见 4.3 |
@@ -114,7 +114,7 @@
                         │ /            │ /api/            │ /media/
                         ▼              ▼                  ▼
              ┌──────────────────┐ ┌─────────────────┐ ┌────────────────┐
-             │ blog-web         │ │ blog-server     │ │ minio :9000    │
+             │ youcc-vue        │ │ youcc-weblog    │ │ minio :9000    │
              │ Nuxt 3 SSR :3000 │ │ Spring Boot     │ │ bucket:youcc-  │
              │ 前台 + /admin SPA │ │ :8080 REST API  │ │ blog (公开只读) │
              └──────────────────┘ └────────┬────────┘ └────────────────┘
@@ -132,7 +132,7 @@
 
 | 场景 | 调用方 | API 基础地址 |
 |---|---|---|
-| 服务端渲染（SSR） | Nitro 服务端 | `http://blog-server:8080`（内网，生产）/ `http://localhost:8080`（开发） |
+| 服务端渲染（SSR） | Nitro 服务端 | `http://youcc-weblog:8080`（内网，生产）/ `http://localhost:8080`（开发） |
 | 客户端导航 / 交互 | 浏览器 | `/api`（相对路径，经 Nginx） |
 
 - 用 `runtimeConfig` 区分：`apiBaseServer`（server-only）与 `public.apiBase = '/api'`。
@@ -154,7 +154,7 @@
 youcc_web/
 ├── docs/
 │   └── DEVELOPMENT.md            # 本文档
-├── blog-server/                  # Spring Boot 后端
+├── youcc-weblog/                 # Spring Boot 后端
 │   ├── pom.xml
 │   └── src/main/
 │       ├── java/com/youcc/blog/
@@ -174,7 +174,7 @@ youcc_web/
 │           ├── application.yml
 │           ├── application-dev.yml
 │           └── application-prod.yml
-├── blog-web/                     # Nuxt 3 前端
+├── youcc-vue/                    # Nuxt 3 前端
 │   ├── nuxt.config.ts
 │   ├── app.vue
 │   ├── assets/css/               # Tailwind 入口、主题变量
@@ -726,12 +726,12 @@ com.youcc.blog.ai
 | 服务 | 镜像/构建 | 端口 | 说明 |
 |---|---|---|---|
 | nginx | `nginx:1.27-alpine` | 80/443 | 唯一对外入口；TLS；路由分流；`/media` 反代 MinIO |
-| blog-web | 构建 `blog-web/Dockerfile`（Node 22，多阶段） | 内网 3000 | Nuxt SSR |
-| blog-server | 构建 `blog-server/Dockerfile`（Maven 构建 + JRE 17） | 内网 8080 | Spring Boot |
+| youcc-vue | 构建 `youcc-vue/Dockerfile`（Node 22，多阶段） | 内网 3000 | Nuxt SSR |
+| youcc-weblog | 构建 `youcc-weblog/Dockerfile`（Maven 构建 + JRE 17） | 内网 8080 | Spring Boot |
 | mysql | `mysql:8.4` | 内网 3306 | 命名卷 `mysql-data`；首次启动执行 `init.sql` |
 | minio | `minio/minio` | 内网 9000 | 命名卷 `minio-data`；初始化容器用 `mc` 建 bucket 并设 `public-read` 策略（禁 List） |
 
-依赖关系：blog-server → mysql（healthcheck 后启动）；nginx → blog-web、blog-server、minio。
+依赖关系：youcc-weblog → mysql（healthcheck 后启动）；nginx → youcc-vue、youcc-weblog、minio。
 
 本地开发用 `deploy/docker-compose.dev.yml` 仅启动 **mysql + minio**；前后端本地运行（`mvn spring-boot:run`、`npm run dev`），Nuxt `devProxy` 转发 `/api`。
 
@@ -745,7 +745,7 @@ server {
     client_max_body_size 20m;
 
     location /api/ {
-        proxy_pass http://blog-server:8080;
+        proxy_pass http://youcc-weblog:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -759,7 +759,7 @@ server {
     }
 
     location / {
-        proxy_pass http://blog-web:3000;
+        proxy_pass http://youcc-vue:3000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
