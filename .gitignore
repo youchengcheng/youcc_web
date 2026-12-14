@@ -1,0 +1,136 @@
+# ==========================================
+# 敏感信息与密钥
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.template
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+secret.*
+*.secret
+credentials.json
+auth.json
+
+# ==========================================
+# Java / Maven / Gradle
+# ==========================================
+*.class
+*.jar
+*.war
+*.ear
+*.iml
+target/
+out/
+build/
+bin/
+obj/
+.idea/
+*.classpath
+*.project
+.settings/
+.gradle/
+gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+mvnw
+mvnw.cmd
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# ==========================================
+# Vue / Node / 前端
+# ==========================================
+node_modules/
+frontend/node_modules/
+web/node_modules/
+vue/node_modules/
+dist/
+frontend/dist/
+web/dist/
+vue/dist/
+.output/
+.vite/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+coverage/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/
+.pnpm-store/
+
+# ==========================================
+# IDE 与编辑器
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+.history/
+
+# ==========================================
+# 系统文件
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# 日志与临时文件
+# ==========================================
+logs/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+
+# ==========================================
+# 数据库与本地数据
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.mdb
+*.ldb
+dump.rdb
+
+# ==========================================
+# 测试与覆盖率
+# ==========================================
+test-results/
+playwright-report/
+cypress/screenshots/
+cypress/videos/
+
+# ==========================================
+# 容器与本地覆盖
+# ==========================================
+docker-compose.override.yml
+*.local
+.local/
+
+# ==========================================
+# 其他
+# ==========================================
+*.pid
+*.seed
+*.pid.lock
+*.log.*
