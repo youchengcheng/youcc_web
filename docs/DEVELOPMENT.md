@@ -116,7 +116,7 @@
              ┌──────────────────┐ ┌─────────────────┐ ┌────────────────┐
              │ youcc-vue        │ │ youcc-weblog    │ │ minio :9000    │
              │ Nuxt 3 SSR :3000 │ │ Spring Boot     │ │ bucket:youcc-  │
-             │ 前台 + /admin SPA │ │ :8080 REST API  │ │ blog (公开只读) │
+             │ 前台 + /admin SPA │ │ :8080 REST API  │ │ web (公开只读) │
              └──────────────────┘ └────────┬────────┘ └────────────────┘
                                            ▼
                                     ┌──────────────┐
@@ -258,9 +258,9 @@ youcc_web/
 ### 6.1 建库
 
 ```sql
-CREATE DATABASE IF NOT EXISTS youcc_blog
+CREATE DATABASE IF NOT EXISTS youcc_web
   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE youcc_blog;
+USE youcc_web;
 ```
 
 MySQL 配置要求：`ngram_token_size=2`（默认值即可）；`innodb_ft_min_token_size` 对 ngram 无效，无需调整。
@@ -272,151 +272,151 @@ MySQL 配置要求：`ngram_token_size=2`（默认值即可）；`innodb_ft_min_
 ```sql
 -- 管理员
 CREATE TABLE `user` (
-  `id`            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `username`      VARCHAR(50)  NOT NULL,
-  `password`      VARCHAR(100) NOT NULL COMMENT 'BCrypt',
-  `nickname`      VARCHAR(50)  NOT NULL,
-  `avatar`        VARCHAR(500) NULL,
-  `email`         VARCHAR(100) NULL,
-  `last_login_at` DATETIME NULL,
-  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uk_username` (`username`)
+  `id`            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `username`      VARCHAR(50)  NOT NULL COMMENT '登录用户名',
+  `password`      VARCHAR(100) NOT NULL COMMENT '登录密码，BCrypt 哈希',
+  `nickname`      VARCHAR(50)  NOT NULL COMMENT '昵称，前台展示名',
+  `avatar`        VARCHAR(500) NULL COMMENT '头像地址',
+  `email`         VARCHAR(100) NULL COMMENT '邮箱',
+  `last_login_at` DATETIME NULL COMMENT '最后登录时间',
+  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  UNIQUE KEY `uk_username` (`username`) -- 用户名唯一
 ) ENGINE=InnoDB COMMENT='管理员';
 
 -- 分类
 CREATE TABLE `category` (
-  `id`          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `name`        VARCHAR(50)  NOT NULL,
-  `slug`        VARCHAR(100) NOT NULL,
-  `description` VARCHAR(255) NULL,
-  `sort`        INT NOT NULL DEFAULT 0,
-  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uk_slug` (`slug`)
+  `id`          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `name`        VARCHAR(50)  NOT NULL COMMENT '分类名称',
+  `slug`        VARCHAR(100) NOT NULL COMMENT '分类别名，URL 唯一标识',
+  `description` VARCHAR(255) NULL COMMENT '分类描述',
+  `sort`        INT NOT NULL DEFAULT 0 COMMENT '排序值，越小越靠前',
+  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  UNIQUE KEY `uk_slug` (`slug`) -- 别名唯一
 ) ENGINE=InnoDB COMMENT='分类';
 
 -- 标签
 CREATE TABLE `tag` (
-  `id`         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `name`       VARCHAR(50)  NOT NULL,
-  `slug`       VARCHAR(100) NOT NULL,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY `uk_name` (`name`),
-  UNIQUE KEY `uk_slug` (`slug`)
+  `id`         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `name`       VARCHAR(50)  NOT NULL COMMENT '标签名称',
+  `slug`       VARCHAR(100) NOT NULL COMMENT '标签别名，URL 唯一标识',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  UNIQUE KEY `uk_name` (`name`), -- 标签名唯一
+  UNIQUE KEY `uk_slug` (`slug`)  -- 别名唯一
 ) ENGINE=InnoDB COMMENT='标签';
 
 -- 文章
 CREATE TABLE `article` (
-  `id`           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `title`        VARCHAR(200) NOT NULL,
-  `slug`         VARCHAR(200) NOT NULL,
+  `id`           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `title`        VARCHAR(200) NOT NULL COMMENT '文章标题',
+  `slug`         VARCHAR(200) NOT NULL COMMENT '文章别名，URL 唯一标识',
   `summary`      VARCHAR(500) NULL COMMENT '摘要，为空时前台回退截取正文',
   `content_md`   MEDIUMTEXT NOT NULL COMMENT 'Markdown 源码',
   `content_html` MEDIUMTEXT NOT NULL COMMENT '后端渲染并清洗后的 HTML',
   `content_plain` MEDIUMTEXT NOT NULL COMMENT '去标记纯文本，供全文检索/片段',
   `cover`        VARCHAR(500) NULL COMMENT '封面，形如 /media/2026/12/xxx.webp',
-  `category_id`  BIGINT UNSIGNED NULL,
+  `category_id`  BIGINT UNSIGNED NULL COMMENT '所属分类 ID，可空',
   `status`       TINYINT NOT NULL DEFAULT 0 COMMENT '0=草稿 1=已发布',
-  `is_top`       TINYINT NOT NULL DEFAULT 0,
-  `is_featured`  TINYINT NOT NULL DEFAULT 0 COMMENT '首页推荐',
-  `allow_comment` TINYINT NOT NULL DEFAULT 1,
-  `views`        BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `is_top`       TINYINT NOT NULL DEFAULT 0 COMMENT '是否置顶 0=否 1=是',
+  `is_featured`  TINYINT NOT NULL DEFAULT 0 COMMENT '首页推荐 0=否 1=是',
+  `allow_comment` TINYINT NOT NULL DEFAULT 1 COMMENT '是否允许评论 0=否 1=是',
+  `views`        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '浏览量',
   `reading_time` SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '预估阅读分钟数',
-  `published_at` DATETIME NULL,
-  `deleted`      TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除',
-  `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uk_slug` (`slug`),
-  KEY `idx_status_pub` (`status`, `published_at`),
-  KEY `idx_category` (`category_id`),
-  FULLTEXT KEY `ft_search` (`title`, `summary`, `content_plain`) WITH PARSER ngram
+  `published_at` DATETIME NULL COMMENT '发布时间，草稿为空',
+  `deleted`      TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除 0=正常 1=已删除',
+  `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  UNIQUE KEY `uk_slug` (`slug`), -- 别名唯一
+  KEY `idx_status_pub` (`status`, `published_at`), -- 已发布文章按时间倒序列表
+  KEY `idx_category` (`category_id`), -- 按分类筛选文章
+  FULLTEXT KEY `ft_search` (`title`, `summary`, `content_plain`) WITH PARSER ngram -- 中文全文检索
 ) ENGINE=InnoDB COMMENT='文章';
 
 -- 文章-标签关联
 CREATE TABLE `article_tag` (
-  `article_id` BIGINT UNSIGNED NOT NULL,
-  `tag_id`     BIGINT UNSIGNED NOT NULL,
-  PRIMARY KEY (`article_id`, `tag_id`),
-  KEY `idx_tag` (`tag_id`)
+  `article_id` BIGINT UNSIGNED NOT NULL COMMENT '文章 ID',
+  `tag_id`     BIGINT UNSIGNED NOT NULL COMMENT '标签 ID',
+  PRIMARY KEY (`article_id`, `tag_id`), -- 联合主键，避免重复关联
+  KEY `idx_tag` (`tag_id`) -- 按标签反查文章
 ) ENGINE=InnoDB COMMENT='文章标签关联';
 
 -- 评论
 CREATE TABLE `comment` (
-  `id`         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `article_id` BIGINT UNSIGNED NOT NULL,
-  `parent_id`  BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=顶级评论',
-  `nickname`   VARCHAR(50)  NOT NULL,
-  `email`      VARCHAR(100) NOT NULL COMMENT '不对外展示',
-  `website`    VARCHAR(200) NULL,
-  `content`    VARCHAR(2000) NOT NULL,
+  `id`         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `article_id` BIGINT UNSIGNED NOT NULL COMMENT '所属文章 ID',
+  `parent_id`  BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父评论 ID，0=顶级评论',
+  `nickname`   VARCHAR(50)  NOT NULL COMMENT '评论人昵称',
+  `email`      VARCHAR(100) NOT NULL COMMENT '评论人邮箱，不对外展示',
+  `website`    VARCHAR(200) NULL COMMENT '评论人网站地址',
+  `content`    VARCHAR(2000) NOT NULL COMMENT '评论内容',
   `status`     TINYINT NOT NULL DEFAULT 1 COMMENT '0=已隐藏 1=正常',
-  `ip`         VARCHAR(64) NULL,
-  `user_agent` VARCHAR(255) NULL,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY `idx_article` (`article_id`, `status`, `created_at`),
-  KEY `idx_parent` (`parent_id`)
+  `ip`         VARCHAR(64) NULL COMMENT '评论人 IP',
+  `user_agent` VARCHAR(255) NULL COMMENT '评论人浏览器 UA',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  KEY `idx_article` (`article_id`, `status`, `created_at`), -- 文章下按状态+时间查评论
+  KEY `idx_parent` (`parent_id`) -- 查某条评论的回复
 ) ENGINE=InnoDB COMMENT='评论';
 
 -- 友链
 CREATE TABLE `friend_link` (
-  `id`          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `name`        VARCHAR(50)  NOT NULL,
-  `url`         VARCHAR(255) NOT NULL,
-  `avatar`      VARCHAR(500) NULL,
-  `description` VARCHAR(255) NULL,
-  `sort`        INT NOT NULL DEFAULT 0,
-  `visible`     TINYINT NOT NULL DEFAULT 1,
-  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `id`          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `name`        VARCHAR(50)  NOT NULL COMMENT '站点名称',
+  `url`         VARCHAR(255) NOT NULL COMMENT '站点地址',
+  `avatar`      VARCHAR(500) NULL COMMENT '站点头像/图标',
+  `description` VARCHAR(255) NULL COMMENT '站点描述',
+  `sort`        INT NOT NULL DEFAULT 0 COMMENT '排序值，越小越靠前',
+  `visible`     TINYINT NOT NULL DEFAULT 1 COMMENT '是否展示 0=隐藏 1=显示',
+  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
 ) ENGINE=InnoDB COMMENT='友链';
 
 -- 附件（MinIO 对象）
 CREATE TABLE `attachment` (
-  `id`            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `id`            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
   `object_key`    VARCHAR(500) NOT NULL COMMENT 'MinIO 对象键，如 2026/12/uuid.webp',
-  `original_name` VARCHAR(255) NOT NULL,
-  `size`          BIGINT UNSIGNED NOT NULL,
-  `mime_type`     VARCHAR(100) NOT NULL,
-  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY `uk_object_key` (`object_key`)
+  `original_name` VARCHAR(255) NOT NULL COMMENT '上传时的原始文件名',
+  `size`          BIGINT UNSIGNED NOT NULL COMMENT '文件大小，单位字节',
+  `mime_type`     VARCHAR(100) NOT NULL COMMENT 'MIME 类型，如 image/webp',
+  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  UNIQUE KEY `uk_object_key` (`object_key`) -- 对象键唯一，防止重复入库
 ) ENGINE=InnoDB COMMENT='图片附件';
 
 -- 站点设置（key-value）
 CREATE TABLE `setting` (
-  `id`           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `config_key`   VARCHAR(100) NOT NULL,
-  `config_value` TEXT NULL,
-  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uk_key` (`config_key`)
+  `id`           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `config_key`   VARCHAR(100) NOT NULL COMMENT '配置键名',
+  `config_value` TEXT NULL COMMENT '配置值，可存 JSON 字符串',
+  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  UNIQUE KEY `uk_key` (`config_key`) -- 配置键唯一
 ) ENGINE=InnoDB COMMENT='站点设置';
 
 -- 每日访问汇总（PV）
 CREATE TABLE `visit_daily` (
-  `stat_date` DATE NOT NULL PRIMARY KEY,
-  `pv`        BIGINT UNSIGNED NOT NULL DEFAULT 0
+  `stat_date` DATE NOT NULL PRIMARY KEY COMMENT '统计日期',
+  `pv`        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '当日页面浏览量'
 ) ENGINE=InnoDB COMMENT='每日 PV';
 
 -- 每日独立访客（IP 哈希去重，UV = COUNT）
 CREATE TABLE `visit_uv` (
-  `stat_date` DATE NOT NULL,
-  `ip_hash`   CHAR(64) NOT NULL COMMENT 'SHA-256(IP+salt)',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`stat_date`, `ip_hash`)
+  `stat_date`  DATE NOT NULL COMMENT '统计日期',
+  `ip_hash`    CHAR(64) NOT NULL COMMENT '访问者 IP 哈希 SHA-256(IP+salt)',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次访问时间',
+  PRIMARY KEY (`stat_date`, `ip_hash`) -- 日期+IP 哈希联合主键，实现当日去重
 ) ENGINE=InnoDB COMMENT='每日 UV 去重';
 
 -- AI 调用日志（预留，启用 AI 后写入）
 CREATE TABLE `ai_call_log` (
-  `id`                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `scene`             VARCHAR(50)  NOT NULL COMMENT 'summarize/suggestTags/...',
-  `provider`          VARCHAR(50)  NULL,
-  `model`             VARCHAR(100) NULL,
-  `prompt_tokens`     INT NULL,
-  `completion_tokens` INT NULL,
-  `latency_ms`        INT NULL,
+  `id`                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键 ID',
+  `scene`             VARCHAR(50)  NOT NULL COMMENT '调用场景 summarize/suggestTags/...',
+  `provider`          VARCHAR(50)  NULL COMMENT '模型提供方，如 openai/deepseek',
+  `model`             VARCHAR(100) NULL COMMENT '模型名称',
+  `prompt_tokens`     INT NULL COMMENT '输入 token 数',
+  `completion_tokens` INT NULL COMMENT '输出 token 数',
+  `latency_ms`        INT NULL COMMENT '调用耗时，单位毫秒',
   `status`            TINYINT NOT NULL DEFAULT 1 COMMENT '1=成功 0=失败',
-  `error_msg`         VARCHAR(500) NULL,
-  `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY `idx_created` (`created_at`)
+  `error_msg`         VARCHAR(500) NULL COMMENT '失败原因',
+  `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  KEY `idx_created` (`created_at`) -- 按时间检索日志
 ) ENGINE=InnoDB COMMENT='AI 调用日志';
 ```
 
@@ -602,9 +602,9 @@ CREATE TABLE `ai_call_log` (
 
 ### 8.2 图片存储（MinIO）
 
-- bucket：`youcc-blog`；策略：**公开只读 GetObject，禁止 ListBucket**（对象键含 UUID，不可枚举）。
+- bucket：`youcc-web`；策略：**公开只读 GetObject，禁止 ListBucket**（对象键含 UUID，不可枚举）。
 - 上传：后端（MinIO Java SDK）→ 返回对象键；数据库 `attachment` 存对象键；返回给前端的 URL 为 `/media/{objectKey}`。
-- 访问：Nginx `location /media/ { proxy_pass http://minio:9000/youcc-blog/; }`，缓存头 `Cache-Control: public, max-age=31536000, immutable`。
+- 访问：Nginx `location /media/ { proxy_pass http://minio:9000/youcc-web/; }`，缓存头 `Cache-Control: public, max-age=31536000, immutable`。
 - MinIO 控制台端口**不对外暴露**；仅内网。
 - 抽象 `StorageService` 接口（`upload/delete/url`），实现为 `MinioStorageService`——未来切换云 OSS 只增实现。
 - 图床安全：Nginx 对 `/media/` 可加 Referer 防盗链（可选启用）。
@@ -735,6 +735,8 @@ com.youcc.blog.ai
 
 本地开发用 `deploy/docker-compose.dev.yml` 仅启动 **mysql + minio**；前后端本地运行（`mvn spring-boot:run`、`npm run dev`），Nuxt `devProxy` 转发 `/api`。
 
+本地开发环境已按开发机上既有容器对齐（详见 `deploy/docker-compose.dev.yml` 文件头注释）：MySQL 用宿主 **3307**（root / 123456）、镜像 `mysql:8.0.27`；MinIO 用 **9000（API）/ 9090（控制台）**、账号 `quanxiaoha`、bucket `youcc-web`；数据目录复用 `E:\docker\mysql8` 与 `E:\docker\minio`，启动前需先停掉旧的 `mysql8` / `minio` 容器。后端默认连接参数见 `application.yml`：`DB_HOST=localhost DB_PORT=3307 DB_NAME=youcc_web DB_USER=root DB_PASSWORD=123456`。
+
 ### 10.2 Nginx 路由
 
 ```nginx
@@ -753,7 +755,7 @@ server {
     }
 
     location /media/ {
-        proxy_pass http://minio:9000/youcc-blog/;
+        proxy_pass http://minio:9000/youcc-web/;
         expires 365d;
         add_header Cache-Control "public, immutable";
     }
@@ -774,14 +776,14 @@ TLS：certbot（webroot 模式）签发与自动续期（cron）。
 ```bash
 # MySQL
 MYSQL_ROOT_PASSWORD=change-me
-MYSQL_DATABASE=youcc_blog
+MYSQL_DATABASE=youcc_web
 MYSQL_USER=blog
 MYSQL_PASSWORD=change-me
 
 # MinIO
 MINIO_ROOT_USER=youcc
 MINIO_ROOT_PASSWORD=change-me-strong
-MINIO_BUCKET=youcc-blog
+MINIO_BUCKET=youcc-web
 
 # 后端
 JWT_SECRET=           # openssl rand -base64 48 生成
