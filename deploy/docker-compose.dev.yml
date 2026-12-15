@@ -1,16 +1,20 @@
-# 本地开发用依赖服务：仅 MySQL + MinIO（前后端在宿主机运行）
+# 本地开发用依赖服务：MySQL + MinIO + Redis + Meilisearch（前后端在宿主机运行）
 # 用法：docker compose -f deploy/docker-compose.dev.yml up -d
 #
 # 本文件已对齐本机已有的 mysql8 / minio 容器：
 #   MySQL：mysql:8.0.27，宿主端口 3307，root / 123456，数据目录 E:\docker\mysql8\data
 #   MinIO：RELEASE.2023-09-30T07-02-29Z，9000=API、9090=控制台，账号 quanxiaoha / quanxiaoha
 #   Bucket：youcc-web（已在控制台手动创建，compose 启动时只做「不存在则创建 + 设为公开只读」）
+#   Redis：redis:7-alpine，127.0.0.1:6379，128MB + LRU，不落盘（纯缓存）
+#   Meilisearch：v1.12，127.0.0.1:7700，开发 master key 见下方默认值
 # 启动前先停掉旧容器，否则 3307 / 9000 / 9090 端口和同一数据目录会冲突：
 #   docker stop mysql8 minio
 # 旧数据目录已初始化过，init.sql 不会自动执行，需要手动导入：
 #   type deploy\mysql\init.sql | docker exec -i youcc-mysql mysql -uroot -p123456
 # 后端连接参数（宿主机运行，覆盖 application.yml 默认值）：
 #   DB_HOST=localhost DB_PORT=3307 DB_NAME=youcc_web DB_USER=root DB_PASSWORD=123456
+#   REDIS_HOST=localhost REDIS_PORT=6379
+#   MEILI_HOST=http://localhost:7700 MEILI_MASTER_KEY=dev-master-key-change-me
 
 name: youcc-web-dev
 
@@ -66,3 +70,39 @@ services:
       mc anonymous set download local/${MINIO_BUCKET:-youcc-web};
       exit 0;
       "
+
+  redis:
+    image: redis:7-alpine
+    container_name: youcc-redis
+    # 纯缓存：不落盘，128MB 上限 + LRU 淘汰
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "${REDIS_MAXMEMORY:-128mb}", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    # 开发环境仅绑定本机回环，避免暴露到局域网
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    container_name: youcc-meilisearch
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-dev-master-key-change-me}
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+      # 限制索引构建内存，适配小内存开发机
+      MEILI_MAX_INDEXING_MEMORY: 128Mb
+    ports:
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - meili-data:/meili_data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:7700/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  meili-data:

@@ -17,6 +17,17 @@ spring:
       max-request-size: 10MB
   jackson:
     time-zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 1
 
 mybatis-plus:
   configuration:
@@ -39,6 +50,16 @@ blog:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-please-change-in-production-0123456789}
     expire-days: ${JWT_EXPIRE_DAYS:7}
+  search:
+    # 搜索引擎开关；关闭后全部走 MySQL FULLTEXT 降级
+    enabled: ${SEARCH_ENABLED:true}
+    host: ${MEILI_HOST:http://localhost:7700}
+    api-key: ${MEILI_MASTER_KEY:dev-master-key-change-me}
+    index-name: ${MEILI_INDEX:articles}
+    timeout-ms: 1500
+  cache:
+    # 缓存总开关；关闭后直连 DB（仅排障用）
+    enabled: ${CACHE_ENABLED:true}
   ai:
     # AI 预留总开关，默认关闭；启用见 docs/DEVELOPMENT.md 第 9 章
     enabled: ${AI_ENABLED:false}
