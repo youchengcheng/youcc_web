@@ -5,9 +5,9 @@
 | 项目 | 内容 |
 |---|---|
 | 项目名 | youcc_web（youcc-weblog + youcc-vue） |
-| 文档版本 | v2.0 |
+| 文档版本 | v2.1 |
 | 创建日期 | 2026-12-14 |
-| 最近更新 | 2026-12-15（v2.0：新增 Redis 缓存与 Meilisearch 全文搜索） |
+| 最近更新 | 2026-12-16（v2.1：本地开发 Meilisearch 环境口径统一） |
 | 状态 | 已确认，可据此开发 |
 
 **关联文档**
@@ -668,13 +668,22 @@ com.youcc.blog.ai
 | mysql | mysql:8.0 | 512m | 权威数据，命名卷 |
 | minio | 本地固定版本 | 256m | 图片 |
 | redis | redis:7-alpine | 160m | `maxmemory 128mb` |
-| meilisearch | getmeili/meilisearch:v1.x | 256m | `MEILI_MAX_INDEXING_MEMORY=128Mb` |
+| meilisearch | getmeili/meilisearch:v1.53.3 | 256m | `MEILI_MAX_INDEXING_MEMORY=128Mb` |
 
 内存合计上限约 2.27G（含系统与构建余量），运行时实际占用预计 1.3–1.6G，2C2G 可运行；**构建阶段不在服务器上进行**（本地/CI 构建镜像后推送或上传，或在服务器临时加 swap）。
 
 依赖顺序：weblog → mysql/redis/meili（healthcheck）；nginx → vue/weblog/minio。
 
 本地开发 `deploy/docker-compose.dev.yml` 启动 mysql/minio/redis/meili；前后端在宿主机运行。
+
+本机开发环境约定（与 `docker-compose.dev.yml` 保持一致，改一边必须同步另一边）：
+
+- 镜像固定 `getmeili/meilisearch:v1.53.3`，**不使用 `latest`**；升级为单向迁移（启动时自动改索引格式，不能回退），升级前先备份数据目录；
+- 容器名 `meilisearch`，仅绑定 `127.0.0.1:7700`，不暴露到局域网；
+- 数据目录 `E:\docker\meilisearch\data`（挂载到容器 `/meili_data`），不用命名卷，与 mysql8/minio 的落盘习惯一致；
+- master key 默认 `dev-master-key-change-me`，与后端 `application.yml` 的 `MEILI_MASTER_KEY` 默认值一致；后端只存在一把管理钥匙（master/admin key），搜索请求由后端代理，前端不直连 Meilisearch；
+- 索引可由 MySQL 全量重建，因此不纳入备份；删除容器不会删掉 E 盘数据，需要彻底清空时手动删除 `E:\docker\meilisearch\data` 目录。
+
 
 ### 10.2 Nginx 路由
 
@@ -697,7 +706,7 @@ REDIS_MAXMEMORY=128mb
 
 # Meilisearch
 MEILI_HOST=http://meilisearch:7700
-MEILI_MASTER_KEY=change-me-16chars-min
+MEILI_MASTER_KEY=change-me-16chars-min   # 开发环境默认 dev-master-key-change-me（与 application.yml 一致）
 MEILI_INDEX=articles
 SEARCH_ENABLED=true
 ```
@@ -862,3 +871,4 @@ AI 功能按 5.3 backlog 分批实现。
 |---|---|---|
 | v1.0 | 2026-12-14 | 初版：确认 D1–D10，输出完整开发文档 |
 | v2.0 | 2026-12-15 | 新增 Redis 缓存（D11/D14）与 Meilisearch 搜索（D12/D13）；补充缓存 15 类场景、搜索 15 项能力、降级矩阵、2G 内存预算；拆出 docs/API.md 与 docs/ARCHITECTURE.md；里程碑重排（M4 搜索与评论、M5 缓存与存储） |
+| v2.1 | 2026-12-16 | 本地开发 Meilisearch 环境口径统一：镜像固定 v1.53.3、容器名 `meilisearch`、仅绑定 127.0.0.1:7700、数据目录 `E:\docker\meilisearch\data`、master key 与 `application.yml` 默认值一致 |

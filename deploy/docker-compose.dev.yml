@@ -6,7 +6,7 @@
 #   MinIO：RELEASE.2023-09-30T07-02-29Z，9000=API、9090=控制台，账号 quanxiaoha / quanxiaoha
 #   Bucket：youcc-web（已在控制台手动创建，compose 启动时只做「不存在则创建 + 设为公开只读」）
 #   Redis：redis:7-alpine，127.0.0.1:6379，128MB + LRU，不落盘（纯缓存）
-#   Meilisearch：v1.12，127.0.0.1:7700，开发 master key 见下方默认值
+#   Meilisearch：v1.53.3（固定版本），容器名 meilisearch，仅绑定 127.0.0.1:7700，数据目录 E:\docker\meilisearch\data
 # 启动前先停掉旧容器，否则 3307 / 9000 / 9090 端口和同一数据目录会冲突：
 #   docker stop mysql8 minio
 # 旧数据目录已初始化过，init.sql 不会自动执行，需要手动导入：
@@ -86,8 +86,8 @@ services:
       retries: 20
 
   meilisearch:
-    image: getmeili/meilisearch:v1.12
-    container_name: youcc-meilisearch
+    image: getmeili/meilisearch:v1.53.3   # 固定版本；升级为单向迁移（会改索引格式），升级前先备份数据目录
+    container_name: meilisearch
     environment:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-dev-master-key-change-me}
       MEILI_ENV: development
@@ -95,14 +95,11 @@ services:
       # 限制索引构建内存，适配小内存开发机
       MEILI_MAX_INDEXING_MEMORY: 128Mb
     ports:
-      - "127.0.0.1:7700:7700"
+      - "127.0.0.1:7700:7700"   # 仅本机回环可访问，不暴露到局域网
     volumes:
-      - meili-data:/meili_data
+      - E:/docker/meilisearch/data:/meili_data   # 与 mysql8/minio 一致落 E 盘，便于备份；索引可由 MySQL 全量重建
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:7700/health"]
       interval: 10s
       timeout: 3s
       retries: 20
-
-volumes:
-  meili-data:
