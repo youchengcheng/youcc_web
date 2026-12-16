@@ -1,11 +1,12 @@
 package com.youcc.blog.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -15,6 +16,9 @@ import java.time.LocalDateTime;
  * 友链。
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @TableName("friend_link")
 public class FriendLink implements Serializable {
 
@@ -43,7 +47,6 @@ public class FriendLink implements Serializable {
     /** 是否展示：0=隐藏 1=显示 */
     private Boolean visible;
 
-    /** 创建时间，插入时自动填充 */
-    @TableField(fill = FieldFill.INSERT)
+    /** 创建时间*/
     private LocalDateTime createdAt;
 }

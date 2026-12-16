@@ -1,11 +1,12 @@
 package com.youcc.blog.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -15,6 +16,9 @@ import java.time.LocalDateTime;
  * 站点设置，键值对。值可能为 JSON 字符串，由业务层解析。
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @TableName("setting")
 public class Setting implements Serializable {
 
@@ -31,7 +35,6 @@ public class Setting implements Serializable {
     /** 配置值，可存 JSON 字符串 */
     private String configValue;
 
-    /** 更新时间，更新时自动填充 */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    /** 更新时间 */
     private LocalDateTime updatedAt;
 }

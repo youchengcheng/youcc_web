@@ -1,11 +1,12 @@
 package com.youcc.blog.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -15,6 +16,9 @@ import java.time.LocalDateTime;
  * 文章分类。
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @TableName("category")
 public class Category implements Serializable {
 
@@ -37,11 +41,9 @@ public class Category implements Serializable {
     /** 排序值，越小越靠前 */
     private Integer sort;
 
-    /** 创建时间，插入时自动填充 */
-    @TableField(fill = FieldFill.INSERT)
+    /** 创建时间*/
     private LocalDateTime createdAt;
 
-    /** 更新时间，插入与更新时自动填充 */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    /** 更新时间*/
     private LocalDateTime updatedAt;
 }

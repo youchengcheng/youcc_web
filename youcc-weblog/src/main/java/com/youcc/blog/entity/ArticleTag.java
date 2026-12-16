@@ -1,7 +1,10 @@
 package com.youcc.blog.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -11,6 +14,9 @@ import java.io.Serializable;
  * 不支持按单主键的 BaseMapper 操作。
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @TableName("article_tag")
 public class ArticleTag implements Serializable {
 

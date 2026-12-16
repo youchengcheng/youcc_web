@@ -1,12 +1,13 @@
 package com.youcc.blog.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -16,6 +17,9 @@ import java.time.LocalDateTime;
  * 文章。内容存三份：Markdown 源码、渲染清洗后的 HTML、去标记纯文本。
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @TableName("article")
 public class Article implements Serializable {
 
@@ -75,11 +79,9 @@ public class Article implements Serializable {
     @TableLogic
     private Boolean deleted;
 
-    /** 创建时间，插入时自动填充 */
-    @TableField(fill = FieldFill.INSERT)
+    /** 创建时间*/
     private LocalDateTime createdAt;
 
-    /** 更新时间，插入与更新时自动填充 */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    /** 更新时间*/
     private LocalDateTime updatedAt;
 }

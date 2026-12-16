@@ -1,11 +1,12 @@
 package com.youcc.blog.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -15,6 +16,9 @@ import java.time.LocalDateTime;
  * 图片附件，对应 MinIO 中的一个对象。只存对象键，URL 由配置的域名拼出。
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @TableName("attachment")
 public class Attachment implements Serializable {
 
@@ -37,7 +41,6 @@ public class Attachment implements Serializable {
     /** 文件 MIME 类型，如 image/webp */
     private String mimeType;
 
-    /** 创建时间，插入时自动填充 */
-    @TableField(fill = FieldFill.INSERT)
+    /** 创建时间*/
     private LocalDateTime createdAt;
 }

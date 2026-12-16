@@ -1,11 +1,12 @@
 package com.youcc.blog.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -15,6 +16,9 @@ import java.time.LocalDateTime;
  * AI 调用日志（预留，启用 Spring AI 后写入）。
  */
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
 @TableName("ai_call_log")
 public class AiCallLog implements Serializable {
 
@@ -49,7 +53,6 @@ public class AiCallLog implements Serializable {
     /** 失败原因 */
     private String errorMsg;
 
-    /** 创建时间，插入时自动填充 */
-    @TableField(fill = FieldFill.INSERT)
+    /** 创建时间*/
     private LocalDateTime createdAt;
 }
