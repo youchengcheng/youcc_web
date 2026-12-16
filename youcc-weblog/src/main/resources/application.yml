@@ -50,6 +50,9 @@ blog:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-please-change-in-production-0123456789}
     expire-days: ${JWT_EXPIRE_DAYS:7}
+  admin:
+    # 初始管理员密码；留空则首次启动随机生成并打印到日志
+    init-password: ${ADMIN_INIT_PASSWORD:youcc@123}
   search:
     # 搜索引擎开关；关闭后全部走 MySQL FULLTEXT 降级
     enabled: ${SEARCH_ENABLED:true}
@@ -60,6 +63,13 @@ blog:
   cache:
     # 缓存总开关；关闭后直连 DB（仅排障用）
     enabled: ${CACHE_ENABLED:true}
+  minio:
+    endpoint: ${MINIO_HOST:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:quanxiaoha}
+    secret-key: ${MINIO_ROOT_PASSWORD:quanxiaoha}
+    bucket: ${MINIO_BUCKET:youcc-web}
+    # Nginx 将 /media 反代到 MinIO，对外 URL 由此前缀拼出
+    public-base-url: ${MINIO_PUBLIC_BASE_URL:/media}
   ai:
     # AI 预留总开关，默认关闭；启用见 docs/DEVELOPMENT.md 第 9 章
     enabled: ${AI_ENABLED:false}

@@ -3,6 +3,7 @@ package com.youcc.blog.common;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +21,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class JsonUtils {
 
-    private final ObjectMapper objectMapper;
-
-    public JsonUtils(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-    }
+    @Resource
+    private ObjectMapper objectMapper;
 
     /**
      * Java 对象转 JSON 字符串，null 返回 null。
