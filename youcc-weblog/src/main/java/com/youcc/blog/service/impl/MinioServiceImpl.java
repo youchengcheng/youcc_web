@@ -1,5 +1,6 @@
 package com.youcc.blog.service.impl;
 
+import com.youcc.blog.common.constant.MinioConstants;
 import com.youcc.blog.config.MinioProperties;
 import com.youcc.blog.enums.ErrorCode;
 import com.youcc.blog.exception.BizException;
@@ -16,9 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,12 +30,6 @@ import java.util.UUID;
 @Slf4j
 @Service
 public class MinioServiceImpl implements MinioService {
-
-    /** 允许上传的图片扩展名（小写） */
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
-
-    /** 对象键按年月分目录：yyyy/MM */
-    private static final DateTimeFormatter MONTH_DIR = DateTimeFormatter.ofPattern("yyyy/MM");
 
     @Resource
     private MinioClient minioClient;
@@ -55,7 +48,7 @@ public class MinioServiceImpl implements MinioService {
         }
         // 按扩展名白名单校验（同时能防住非图片伪装）
         String extension = extensionOf(file.getOriginalFilename());
-        if (!ALLOWED_EXTENSIONS.contains(extension)) {
+        if (!MinioConstants.ALLOWED_EXTENSIONS.contains(extension)) {
             throw new BizException(ErrorCode.PARAM_INVALID, "仅支持 jpg/png/webp/gif 格式的图片");
         }
 
@@ -63,7 +56,7 @@ public class MinioServiceImpl implements MinioService {
         ensureBucket();
 
         // 服务端重命名：yyyy/MM/{uuid}.{ext}，不保留原始文件名
-        String objectKey = LocalDate.now().format(MONTH_DIR) + "/"
+        String objectKey = LocalDate.now().format(MinioConstants.MONTH_DIR) + "/"
                 + UUID.randomUUID().toString().replace("-", "") + "." + extension;
         try (InputStream in = file.getInputStream()) {
             // 上传到 MinIO；partSize 传 -1 表示由 SDK 自动计算分片大小

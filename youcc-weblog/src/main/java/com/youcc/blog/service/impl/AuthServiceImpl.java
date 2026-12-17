@@ -9,6 +9,7 @@ import com.youcc.blog.entity.User;
 import com.youcc.blog.enums.ErrorCode;
 import com.youcc.blog.exception.BizException;
 import com.youcc.blog.mapper.UserMapper;
+import com.youcc.blog.security.LoginAttemptService;
 import com.youcc.blog.service.AuthService;
 import com.youcc.blog.service.TokenService;
 import jakarta.annotation.Resource;
@@ -37,15 +38,27 @@ public class AuthServiceImpl implements AuthService {
     @Resource
     private TokenServiceImpl tokenService;
 
+    @Resource
+    private LoginAttemptService loginAttemptService;
+
     @Override
-    public LoginResponseDto login(LoginRequestDto loginRequestDto) {
+    public LoginResponseDto login(LoginRequestDto loginRequestDto, String clientIp) {
+        // 先做限流与锁定检查：处于锁定或超频直接返回 42901
+        loginAttemptService.checkAllowed(clientIp);
+
         // 按用户名查询管理员（username 唯一）
         User user = userMapper.selectOne(
                 Wrappers.<User>lambdaQuery().eq(User::getUsername, loginRequestDto.getUsername()));
+
         // 用户不存在或密码不匹配返回同一提示，避免泄露账号是否存在
         if (user == null || !passwordEncoder.matches(loginRequestDto.getPassword(), user.getPassword())) {
+            // 记录一次失败：连续 10 次锁定 15 分钟
+            loginAttemptService.recordFailure(clientIp);
+
             throw new BizException(ErrorCode.UNAUTHORIZED, "用户名或密码错误");
         }
+        // 登录成功：清除该 IP 的连续失败计数
+        loginAttemptService.recordSuccess(clientIp);
 
         // 只更新 last_login_at，其他字段保持不变（MyBatis-Plus 默认忽略 null 字段）
         userMapper.updateById(User.builder()

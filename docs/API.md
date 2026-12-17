@@ -214,14 +214,15 @@
 | code | 场景 |
 |---|---|
 | 40101 | 用户名或密码错误 |
-| 42901 | 触发登录限流（5 次/分钟）或失败 10 次锁定 15 分钟 |
+| 42901 | 触发登录限流（单 IP 5 次/分钟）或连续失败 10 次锁定 15 分钟，响应头 `Retry-After` 为剩余秒数 |
+| 40001 | 参数校验失败（如用户名/密码为空） |
 
 ### 4.2 当前用户
 
 `GET /api/admin/auth/me` · 需认证
 
 ```json
-{ "code": 0, "message": "ok", "data": { "id": 1, "username": "admin", "nickname": "YouCC", "avatar": null, "email": null } }
+{ "code": 0, "message": "ok", "data": { "id": 1, "username": "admin", "nickname": "YouCC", "avatar": null } }
 ```
 
 ### 4.3 登出

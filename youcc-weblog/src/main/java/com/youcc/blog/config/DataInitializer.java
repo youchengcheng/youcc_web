@@ -1,6 +1,7 @@
 package com.youcc.blog.config;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.youcc.blog.common.constant.AuthConstants;
 import com.youcc.blog.entity.Setting;
 import com.youcc.blog.entity.User;
 import com.youcc.blog.mapper.SettingMapper;
@@ -32,9 +33,6 @@ import java.util.stream.Collectors;
 @Component
 public class DataInitializer implements ApplicationRunner {
 
-    /** 管理员固定用户名 */
-    private static final String ADMIN_USERNAME = "admin";
-
     @Resource
     private UserMapper userMapper;
 
@@ -60,7 +58,7 @@ public class DataInitializer implements ApplicationRunner {
     private void initAdmin() {
         // 查管理员是否已存在（幂等判断）
         Long count = userMapper.selectCount(
-                Wrappers.<User>lambdaQuery().eq(User::getUsername, ADMIN_USERNAME));
+                Wrappers.<User>lambdaQuery().eq(User::getUsername, AuthConstants.ADMIN_USERNAME));
         if (count != null && count > 0) {
             log.info("管理员账号已存在，跳过初始化");
             return;
@@ -77,7 +75,7 @@ public class DataInitializer implements ApplicationRunner {
         // 密码经 BCrypt 加密后入库，绝不明文存储
         LocalDateTime now = LocalDateTime.now();
         User admin = User.builder()
-                .username(ADMIN_USERNAME)
+                .username(AuthConstants.ADMIN_USERNAME)
                 .password(passwordEncoder.encode(password))
                 .nickname("YouCC")
                 .createdAt(now)

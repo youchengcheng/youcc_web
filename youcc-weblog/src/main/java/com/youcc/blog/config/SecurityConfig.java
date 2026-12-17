@@ -42,10 +42,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity,
                                                    TokenAuthenticationFilter tokenAuthenticationFilter,
                                                    ObjectMapper objectMapper) throws Exception {
-        http
+        httpSecurity
                 // 无 Cookie，天然免疫 CSRF
                 .csrf(AbstractHttpConfigurer::disable)
                 // 无状态：不创建 Session，也不读取已有 Session
@@ -60,30 +60,31 @@ public class SecurityConfig {
                         .anyRequest().permitAll())
                 // 未认证（401）与无权限（403）时输出统一响应体
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint((request, response, ex) -> {
+                        .authenticationEntryPoint((httpServletRequest, httpServletResponse, ex) -> {
                             // Redis 不可用 → 503；否则 → 401
-                            ErrorCode code = request.getAttribute(AuthConstants.ATTR_AUTH_UNAVAILABLE) != null
+                            ErrorCode code = httpServletRequest.getAttribute(AuthConstants.ATTR_AUTH_UNAVAILABLE) != null
                                     ? ErrorCode.AUTH_UNAVAILABLE
                                     : ErrorCode.UNAUTHORIZED;
-                            writeError(response, objectMapper, code);
+                            writeError(httpServletResponse, objectMapper, code);
                         })
-                        .accessDeniedHandler((request, response, ex) ->
-                                writeError(response, objectMapper, ErrorCode.FORBIDDEN)))
+                        .accessDeniedHandler((httpServletRequest, httpServletResponse, ex) ->
+                                writeError(httpServletResponse, objectMapper, ErrorCode.FORBIDDEN)))
                 // 令牌过滤器放在用户名密码过滤器之前
                 .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
-        return http.build();
+        return httpSecurity.build();
     }
 
     /**
      * 输出统一响应体。过滤器链中的异常不会进入 @RestControllerAdvice，需在此自行输出。
      */
-    private void writeError(HttpServletResponse response, ObjectMapper objectMapper, ErrorCode errorCode)
+    private void writeError(HttpServletResponse httpServletResponse, ObjectMapper objectMapper, ErrorCode errorCode)
             throws IOException {
         // HTTP 状态码与业务码保持一致
-        response.setStatus(errorCode.getHttpStatus().value());
+        httpServletResponse.setStatus(errorCode.getHttpStatus().value());
         // 显式指定 UTF-8，避免中文乱码
-        response.setContentType("application/json;charset=UTF-8");
-        objectMapper.writeValue(response.getWriter(), Result.fail(errorCode));
+        httpServletResponse.setContentType("application/json;charset=UTF-8");
+        // 输出统一响应体
+        objectMapper.writeValue(httpServletResponse.getWriter(), Result.fail(errorCode));
     }
 }

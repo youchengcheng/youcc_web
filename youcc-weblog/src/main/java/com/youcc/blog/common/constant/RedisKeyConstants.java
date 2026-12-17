@@ -15,6 +15,15 @@ public final class RedisKeyConstants {
     /** 用户 → 其全部登录令牌集合 */
     public static final String AUTH_USER_TOKENS_PREFIX = "blog:auth:user:";
 
+    /** 登录接口频率限制：按 IP 计数，5 次/分钟 */
+    public static final String AUTH_LOGIN_RATE_PREFIX = "blog:rl:login:";
+
+    /** 登录连续失败计数：按 IP 计数，达到阈值后锁定 */
+    public static final String AUTH_LOGIN_FAIL_PREFIX = "blog:rl:login:fail:";
+
+    /** 登录失败锁定标记：按 IP 写入，有效期即锁定时长 */
+    public static final String AUTH_LOGIN_LOCK_PREFIX = "blog:rl:login:lock:";
+
     private RedisKeyConstants() {
     }
 

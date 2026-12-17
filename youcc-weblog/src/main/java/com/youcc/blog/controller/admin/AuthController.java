@@ -5,6 +5,7 @@ import com.youcc.blog.dto.request.ChangePasswordRequestDto;
 import com.youcc.blog.dto.request.LoginRequestDto;
 import com.youcc.blog.dto.response.LoginResponseDto;
 import com.youcc.blog.dto.response.UserBriefDto;
+import com.youcc.blog.security.ClientIpUtils;
 import com.youcc.blog.security.TokenAuthenticationFilter;
 import com.youcc.blog.service.AuthService;
 import jakarta.annotation.Resource;
@@ -32,18 +33,21 @@ public class AuthController {
      * 登录。公开接口，无需令牌。
      */
     @PostMapping("/login")
-    public Result<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
+    public Result<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto loginRequestDto,
+                                          HttpServletRequest httpServletRequest) {
         // @Valid 校验失败由全局异常处理器转为 40001 + fields
-        return Result.ok(authService.login(loginRequestDto));
+        // 取客户端 IP 用于登录限流与失败锁定
+        String clientIp = ClientIpUtils.getClientIp(httpServletRequest);
+        return Result.ok(authService.login(loginRequestDto, clientIp));
     }
 
     /**
      * 登出：吊销当前令牌。
      */
     @PostMapping("/logout")
-    public Result<Void> logout(HttpServletRequest request) {
+    public Result<Void> logout(HttpServletRequest httpServletRequest) {
         // 从 Authorization 头取出令牌交给服务层吊销
-        authService.logout(TokenAuthenticationFilter.extractToken(request));
+        authService.logout(TokenAuthenticationFilter.extractToken(httpServletRequest));
         return Result.ok();
     }
 

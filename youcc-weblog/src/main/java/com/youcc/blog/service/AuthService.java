@@ -14,8 +14,12 @@ public interface AuthService {
      * 登录：校验用户名密码，更新最后登录时间，签发令牌。
      * <p>
      * 用户名不存在与密码错误返回同一提示，避免泄露账号是否存在。
+     * 按客户端 IP 做登录限流与连续失败锁定。
+     *
+     * @param loginRequestDto 登录请求
+     * @param clientIp        客户端 IP（限流与失败锁定维度）
      */
-    LoginResponseDto login(LoginRequestDto loginRequestDto);
+    LoginResponseDto login(LoginRequestDto loginRequestDto, String clientIp);
 
     /**
      * 登出：吊销当前令牌。

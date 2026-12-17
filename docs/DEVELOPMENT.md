@@ -589,12 +589,14 @@ CREATE DATABASE IF NOT EXISTS youcc_web
 | 场景 | 规则 | Key |
 |---|---|---|
 | 评论 | 60s 1 条 / 1h 5 条 | `blog:rl:comment:{ip}` |
-| 登录 | 5 次/分钟；失败 10 次锁 15 分钟 | `blog:rl:login:{ip}` |
+| 登录频率 | 5 次/分钟 | `blog:rl:login:{ip}` |
+| 登录连续失败计数 | 10 次锁定 15 分钟 | `blog:rl:login:fail:{ip}` |
+| 登录锁定标记 | 有效期即锁定时长（15 分钟） | `blog:rl:login:lock:{ip}` |
 | 上传 | 20 次/分钟 | `blog:rl:upload:{ip}` |
 | 搜索 | 30 次/分钟（含联想） | `blog:rl:search:{ip}` |
 | 浏览上报 | 每文章每 IP 5 次/分钟 | `blog:rl:view:{ip}:{id}` |
 
-- 实现：`INCR` + `EXPIRE`（固定窗口）或 Lua 脚本（滑动窗口）；统一 `RateLimiter` 工具，超限抛 `42901`。
+- 实现：Lua 脚本原子执行 `INCR` + 首次 `EXPIRE`（固定窗口）；统一 `RateLimiter` 工具，超限抛 `42901`。
 - 单实例无需考虑多节点同步；Key 全部带 TTL 自动清理。
 
 #### 8.4.7 Redis 内存预算

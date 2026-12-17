@@ -40,11 +40,11 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
+    protected void doFilterInternal(HttpServletRequest httpServletRequest,
+                                    HttpServletResponse httpServletResponse,
                                     FilterChain filterChain) throws ServletException, IOException {
         // 取出 Bearer 令牌；没有令牌则跳过校验（公开接口不受影响）
-        String token = extractToken(request);
+        String token = extractToken(httpServletRequest);
         // 仅当携带令牌且当前尚未认证时才查 Redis
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
@@ -55,25 +55,26 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userId, null, List.of());
                     // 记录请求来源信息，便于后续扩展审计
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(httpServletRequest));
                     // 放入 SecurityContext，后续授权判断据此识别为「已登录」
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             } catch (DataAccessException e) {
                 // Redis 故障：不能误判为「未登录」，标记后由入口点返回 503
-                request.setAttribute(AuthConstants.ATTR_AUTH_UNAVAILABLE, Boolean.TRUE);
-                log.warn("认证存储不可用: {} {}", request.getMethod(), request.getRequestURI(), e);
+                httpServletRequest.setAttribute(AuthConstants.ATTR_AUTH_UNAVAILABLE, Boolean.TRUE);
+                log.warn("认证存储不可用: {} {}", httpServletRequest.getMethod(), httpServletRequest.getRequestURI(), e);
             }
         }
         // 无论是否认证都继续执行过滤器链
-        filterChain.doFilter(request, response);
+        filterChain.doFilter(httpServletRequest, httpServletResponse);
     }
 
     /**
      * 从请求头提取 Bearer 令牌，缺失或格式不符返回 null。
      */
-    public static String extractToken(HttpServletRequest request) {
-        String header = request.getHeader(AuthConstants.HEADER);
+    public static String extractToken(HttpServletRequest httpServletRequest) {
+        // 读取 Authorization 请求头
+        String header = httpServletRequest.getHeader(AuthConstants.HEADER);
         // 不是 Bearer 格式 → 无令牌
         if (header == null || !header.startsWith(AuthConstants.BEARER_PREFIX)) {
             return null;
