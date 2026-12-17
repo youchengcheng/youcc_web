@@ -1,7 +1,7 @@
 # YouCC 个人博客 · 接口文档
 
 > 基准文档：[DEVELOPMENT.md](DEVELOPMENT.md)。本文档描述全部 HTTP 接口，前后端联调以此为准。
-> 版本 v2.0 · 更新于 2026-12-15（新增缓存头、搜索接口、索引/缓存管理接口）
+> 版本 v2.1 · 更新于 2026-12-17（时间格式统一为 UTC `yyyy-MM-dd HH:mm:ss`）
 
 ---
 
@@ -66,7 +66,7 @@
 | 项 | 约定 |
 |---|---|
 | 字段命名 | camelCase |
-| 时间 | ISO-8601 UTC，如 `2026-12-15T10:30:00Z` |
+| 时间 | UTC `yyyy-MM-dd HH:mm:ss`，如 `2026-12-15 10:30:00` |
 | ID | 数字（JSON number） |
 | 请求体 | `application/json; charset=utf-8`（上传除外） |
 | 分页参数 | `page` 从 1 开始；`size` 默认 10，最大 100 |
@@ -136,7 +136,7 @@
   "readingTime": 8,
   "isTop": false,
   "isFeatured": true,
-  "publishedAt": "2026-12-10T08:00:00Z"
+  "publishedAt": "2026-12-10 08:00:00"
 }
 ```
 
@@ -165,7 +165,7 @@
   "nickname": "小明",
   "website": "https://example.com",
   "content": "写得很好，学到了！",
-  "createdAt": "2026-12-15T02:11:00Z",
+  "createdAt": "2026-12-15 02:11:00",
   "replies": []
 }
 ```
@@ -200,7 +200,7 @@
   "message": "ok",
   "data": {
     "token": "K7xP9mQ2vR8sT4wY6zA1bC3dE5fG7hJ9kL0mN",
-    "expiresAt": "2026-12-22T02:11:00Z",
+    "expiresAt": "2026-12-22 02:11:00",
     "user": { "id": 1, "username": "admin", "nickname": "YouCC", "avatar": null }
   }
 }
@@ -277,7 +277,7 @@
   "code": 0,
   "message": "ok",
   "data": [
-    { "slug": "redis-basics", "title": "Redis 入门", "cover": null, "publishedAt": "2026-11-02T03:00:00Z" }
+    { "slug": "redis-basics", "title": "Redis 入门", "cover": null, "publishedAt": "2026-11-02 03:00:00" }
   ]
 }
 ```
@@ -329,7 +329,7 @@
         "snippet": "…使用 <mark>Redis</mark> 做缓存时…",
         "category": { "id": 2, "name": "Java", "slug": "java" },
         "tags": [{ "id": 5, "name": "Redis", "slug": "redis" }],
-        "publishedAt": "2026-12-10T08:00:00Z",
+        "publishedAt": "2026-12-10 08:00:00",
         "views": 128
       }
     ],
@@ -430,7 +430,7 @@
         {
           "month": 12,
           "articles": [
-            { "id": 12, "title": "…", "slug": "…", "publishedAt": "2026-12-10T08:00:00Z" }
+            { "id": 12, "title": "…", "slug": "…", "publishedAt": "2026-12-10 08:00:00" }
           ]
         }
       ]
@@ -448,7 +448,7 @@
   "code": 0,
   "message": "ok",
   "data": {
-    "articles": [ { "slug": "x", "updatedAt": "2026-12-10T08:00:00Z" } ],
+    "articles": [ { "slug": "x", "updatedAt": "2026-12-10 08:00:00" } ],
     "categories": [ "java" ],
     "tags": [ "redis" ]
   }
@@ -475,9 +475,9 @@
         "nickname": "小明",
         "website": "https://example.com",
         "content": "写得很好！",
-        "createdAt": "2026-12-15T02:11:00Z",
+        "createdAt": "2026-12-15 02:11:00",
         "replies": [
-          { "id": 101, "parentId": 100, "nickname": "YouCC", "website": null, "content": "谢谢！", "createdAt": "2026-12-15T03:00:00Z", "replies": [] }
+          { "id": 101, "parentId": 100, "nickname": "YouCC", "website": null, "content": "谢谢！", "createdAt": "2026-12-15 03:00:00", "replies": [] }
         ]
       }
     ],
@@ -613,8 +613,8 @@
   "allowComment": true,
   "isTop": false,
   "isFeatured": true,
-  "createdAt": "2026-12-01T00:00:00Z",
-  "updatedAt": "2026-12-10T08:00:00Z"
+  "createdAt": "2026-12-01 00:00:00",
+  "updatedAt": "2026-12-10 08:00:00"
 }
 ```
 
@@ -652,7 +652,7 @@
 轻量保存，**只处理** `{ title, contentMd, summary, cover, categoryId, tagIds }`，跳过严格 slug 校验、不渲染 HTML、不触发索引。
 
 ```json
-{ "savedAt": "2026-12-15T04:00:00Z" }
+{ "savedAt": "2026-12-15 04:00:00" }
 ```
 
 ### 10.6 发布 / 撤回
@@ -833,7 +833,7 @@
     "index": "articles",
     "documents": 42,
     "publishedArticles": 42,
-    "lastRebuildAt": "2026-12-14T22:00:00Z",
+    "lastRebuildAt": "2026-12-14 22:00:00",
     "degraded": false
   }
 }
@@ -844,7 +844,7 @@
 `POST /api/admin/search/index/rebuild`
 
 ```json
-{ "code": 0, "message": "ok", "data": { "taskId": "rebuild-1765756800", "startedAt": "2026-12-15T04:10:00Z" } }
+{ "code": 0, "message": "ok", "data": { "taskId": "rebuild-1765756800", "startedAt": "2026-12-15 04:10:00" } }
 ```
 
 - 异步执行；Redis 锁 `blog:lock:search:rebuild` 防并发；已在进行时返回 `40901`。
@@ -870,7 +870,7 @@
     "running": true,
     "processed": 1500,
     "total": 42,
-    "startedAt": "2026-12-15T04:10:00Z",
+    "startedAt": "2026-12-15 04:10:00",
     "finishedAt": null,
     "error": null
   }
@@ -941,3 +941,4 @@
 |---|---|---|
 | v1.0 | 2026-12-14 | 初版接口设计（随 DEVELOPMENT.md v1.0） |
 | v2.0 | 2026-12-15 | 新增搜索接口（搜索/联想/热搜）、索引管理、缓存统计与按组失效；公开读接口增加 `X-Cache`；搜索响应增加 `snippet`/`degraded`；设置接口增加 `searchSynonyms` |
+| v2.1 | 2026-12-17 | 时间格式统一为 UTC `yyyy-MM-dd HH:mm:ss`；登录响应 `expiresAt` 同为该格式 |

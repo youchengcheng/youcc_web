@@ -428,7 +428,7 @@ CREATE DATABASE IF NOT EXISTS youcc_web
 
 - Base path：公开 `/api`；管理 `/api/admin`（需 `Authorization: Bearer <token>`）。
 - 统一响应：`{ "code": 0, "message": "ok", "data": ... }`；分页 `data = {records,total,page,size}`。
-- JSON camelCase；时间 ISO-8601 UTC；错误码见 API.md 第 2 章。
+- JSON camelCase；时间 UTC `yyyy-MM-dd HH:mm:ss`；错误码见 API.md 第 2 章。
 - 命中缓存的公开接口响应头附 `X-Cache: HIT|MISS`；搜索响应附 `X-Search-Engine: meili|mysql-degraded`。
 
 ### 7.2 公开接口（13 + 新增 4）

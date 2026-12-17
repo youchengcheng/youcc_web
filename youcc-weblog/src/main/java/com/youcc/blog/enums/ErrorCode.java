@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
 
     /** 成功 */
-    SUCCESS(0, HttpStatus.OK, "ok"),
+    SUCCESS(200, HttpStatus.OK, "Success"),
 
     /** 参数校验失败，data 中会附带 fields 明细 */
     PARAM_INVALID(40001, HttpStatus.BAD_REQUEST, "参数校验失败"),

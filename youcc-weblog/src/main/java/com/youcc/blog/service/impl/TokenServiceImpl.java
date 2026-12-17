@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -52,7 +53,8 @@ public class TokenServiceImpl implements TokenService {
         stringRedisTemplate.opsForSet().add(userKey, token);
         stringRedisTemplate.expire(userKey, ttl);
 
-        Instant expiresAt = Instant.now().plus(ttl);
+        // 截断到秒，避免响应与日志出现纳秒精度（如 2026-12-24T06:27:35Z）
+        Instant expiresAt = Instant.now().plus(ttl).truncatedTo(ChronoUnit.SECONDS);
         log.debug("已签发登录令牌 userId={} expiresAt={}", userId, expiresAt);
         return new IssuedToken(token, expiresAt);
     }
