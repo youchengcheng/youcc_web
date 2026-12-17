@@ -18,12 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 管理端分类接口。
+ * 管理端分类接口。均需 Bearer 令牌。
  */
 @RestController
 @RequestMapping("/api/admin/categories")
 public class AdminCategoryController {
 
+    /** 分类服务 */
     @Resource
     private CategoryService categoryService;
 
@@ -32,6 +33,7 @@ public class AdminCategoryController {
      */
     @GetMapping
     public Result<List<CategoryDto>> list() {
+        // 管理端统计全部文章（含草稿），不走公开缓存
         return Result.ok(categoryService.listAdmin());
     }
 
@@ -40,6 +42,7 @@ public class AdminCategoryController {
      */
     @PostMapping
     public Result<CategoryDto> create(@Valid @RequestBody CategorySaveRequestDto categorySaveRequestDto) {
+        // @Valid 校验失败由全局异常处理器转为 40001 + fields
         return Result.ok(categoryService.create(categorySaveRequestDto));
     }
 
@@ -49,6 +52,7 @@ public class AdminCategoryController {
     @PutMapping("/{id}")
     public Result<CategoryDto> update(@PathVariable Long id,
                                       @Valid @RequestBody CategorySaveRequestDto categorySaveRequestDto) {
+        // 分类不存在返回 40401；slug 冲突返回 40901
         return Result.ok(categoryService.update(id, categorySaveRequestDto));
     }
 
@@ -57,6 +61,7 @@ public class AdminCategoryController {
      */
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
+        // 有文章引用时服务层抛 40901，不会执行删除
         categoryService.delete(id);
         return Result.ok();
     }
