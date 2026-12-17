@@ -15,7 +15,7 @@ public interface AuthService {
      * <p>
      * 用户名不存在与密码错误返回同一提示，避免泄露账号是否存在。
      */
-    LoginResponseDto login(LoginRequestDto request);
+    LoginResponseDto login(LoginRequestDto loginRequestDto);
 
     /**
      * 登出：吊销当前令牌。
@@ -30,5 +30,5 @@ public interface AuthService {
     /**
      * 修改密码：校验原密码 → 更新密码 → 吊销该用户全部令牌。
      */
-    void changePassword(Long userId, ChangePasswordRequestDto request);
+    void changePassword(Long userId, ChangePasswordRequestDto changePasswordRequestDto);
 }

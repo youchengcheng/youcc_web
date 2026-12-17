@@ -38,12 +38,12 @@ public class AuthServiceImpl implements AuthService {
     private TokenServiceImpl tokenService;
 
     @Override
-    public LoginResponseDto login(LoginRequestDto request) {
+    public LoginResponseDto login(LoginRequestDto loginRequestDto) {
         // 按用户名查询管理员（username 唯一）
         User user = userMapper.selectOne(
-                Wrappers.<User>lambdaQuery().eq(User::getUsername, request.getUsername()));
+                Wrappers.<User>lambdaQuery().eq(User::getUsername, loginRequestDto.getUsername()));
         // 用户不存在或密码不匹配返回同一提示，避免泄露账号是否存在
-        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (user == null || !passwordEncoder.matches(loginRequestDto.getPassword(), user.getPassword())) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "用户名或密码错误");
         }
 
@@ -81,20 +81,20 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void changePassword(Long userId, ChangePasswordRequestDto request) {
+    public void changePassword(Long userId, ChangePasswordRequestDto changePasswordRequestDto) {
         User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "用户不存在");
         }
         // 校验原密码
-        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+        if (!passwordEncoder.matches(changePasswordRequestDto.getOldPassword(), user.getPassword())) {
             throw new BizException(ErrorCode.PARAM_INVALID, "原密码错误");
         }
 
         // 写入新密码哈希与更新时间
         userMapper.updateById(User.builder()
                 .id(userId)
-                .password(passwordEncoder.encode(request.getNewPassword()))
+                .password(passwordEncoder.encode(changePasswordRequestDto.getNewPassword()))
                 .updatedAt(LocalDateTime.now())
                 .build());
         // 吊销该用户全部令牌，强制所有设备重新登录

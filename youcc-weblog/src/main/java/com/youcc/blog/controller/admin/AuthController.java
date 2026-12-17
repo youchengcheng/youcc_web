@@ -32,9 +32,9 @@ public class AuthController {
      * 登录。公开接口，无需令牌。
      */
     @PostMapping("/login")
-    public Result<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto request) {
+    public Result<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
         // @Valid 校验失败由全局异常处理器转为 40001 + fields
-        return Result.ok(authService.login(request));
+        return Result.ok(authService.login(loginRequestDto));
     }
 
     /**
@@ -62,8 +62,8 @@ public class AuthController {
      */
     @PutMapping("/password")
     public Result<Void> changePassword(@AuthenticationPrincipal Long userId,
-                                       @Valid @RequestBody ChangePasswordRequestDto request) {
-        authService.changePassword(userId, request);
+                                       @Valid @RequestBody ChangePasswordRequestDto changePasswordRequestDto) {
+        authService.changePassword(userId, changePasswordRequestDto);
         return Result.ok();
     }
 }
