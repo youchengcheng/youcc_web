@@ -88,7 +88,7 @@
 | D4 | 部署 | **Docker Compose**，部署到已有的 **2C2G** 云服务器 | 7 容器，见 10.1 |
 | D5 | 图片存储 | **MinIO** | bucket 公开只读，经 Nginx 同域代理 `/media/` |
 | D6 | 评论策略 | **免审核直接展示** | IP 限流 + 蜜罐防刷，后台可隐藏/删除 |
-| D7 | 认证方式 | JWT（**Bearer Header**），后台 SPA 存储 token | 天然免疫 CSRF；见 4.3 |
+| D7 | 认证方式 | **Redis 令牌**（不透明随机串，Bearer Header），滑动过期 | 可随时吊销；无 Cookie → 免疫 CSRF；见 4.4 |
 | D8 | 文章 URL | `/post/{slug}` | slug 拼音/手填，见 8.1 |
 | D9 | AI 接入 | **预留**：Spring AI BOM + 开关 + 接口隔离，默认关闭 | 见第 9 章 |
 | D10 | AI 预留粒度 | **纯预留骨架**，不实现具体 AI 功能 | backlog 见 5.3 |
@@ -109,7 +109,7 @@
 | 数据库 | MySQL | 8.0+（本地 8.0.27） | InnoDB + ngram 全文索引（降级） |
 | 缓存 | Redis | 7.x | Lettuce 客户端（spring-boot-starter-data-redis） |
 | 搜索 | Meilisearch | 1.x | 中文分词内置；Java SDK 接入 |
-| 认证 | Spring Security + jjwt | 0.12.6 | HS256 Bearer Token |
+| 认证 | Spring Security + Redis 令牌 | — | BCrypt 密码；不透明令牌存 Redis，滑动过期 |
 | Markdown | flexmark-java | 0.64.8 | 后端渲染 + TOC/表格/任务列表 |
 | XSS 清洗 | OWASP Java HTML Sanitizer | 20240325.1 | 存储前清洗 |
 | AI（预留） | Spring AI | 1.0.0（BOM） | OpenAI 兼容 starter，默认关闭 |
@@ -178,9 +178,12 @@
 ### 4.4 认证模型
 
 - 仅后台需要认证，公开接口全部匿名。
-- 登录返回 JWT（7 天），后台存 `localStorage`，请求携带 `Authorization: Bearer <token>`。
+- 登录签发**不透明随机令牌**（非 JWT），服务端副本存 Redis：`blog:auth:token:{token} → userId`，TTL 7 天；前端存 `localStorage`，请求携带 `Authorization: Bearer <token>`。
+- **滑动过期**：剩余有效期低于 3 天时自动续到 7 天，用户在使用过程中不会突然掉线；连续 7 天未使用才需重新登录。
+- 令牌可随时吊销：登出删除当前令牌；修改密码吊销该用户全部令牌。
 - 不用 Cookie → 天然免疫 CSRF；风险由「同域 + CSP + 输入输出清洗 + 无第三方脚本」控制。
-- 前端中间件 `admin`：无 token 跳登录；有 token 调 `/api/admin/auth/me` 校验。
+- 前端中间件 `admin`：无 token 跳登录；有 token 调 `/api/admin/auth/me` 校验，401 则清除并回登录页。
+- Redis 不可用时管理接口返回 503（`50303`），不误报「未登录」。
 - 登录限流（Redis）：单 IP 5 次/分钟，连续失败 10 次锁定 15 分钟。
 - 管理员由 `DataInitializer` 首启创建（密码取 `ADMIN_INIT_PASSWORD`，未设置则随机生成并打印日志）。
 
@@ -202,12 +205,10 @@ youcc_web/
 │       │   ├── controller/
 │       │   │   ├── publicapi/    # /api 公开接口
 │       │   │   └── admin/        # /api/admin 管理接口
-│       │   ├── service/
-│       │   │   ├── cache/        # 缓存服务与 Key 常量
-│       │   │   ├── search/       # 索引同步、查询、重建
-│       │   │   └── storage/      # MinIO
+│       │   ├── service/          # 业务接口（AuthService、TokenService、MinioService 等）
+│       │   │   └── impl/         # 业务实现类
 │       │   ├── mapper/  entity/  dto/
-│       │   ├── security/         # JWT 工具、过滤器
+│       │   ├── security/         # 令牌过滤器、认证处理
 │       │   └── ai/               # Spring AI 预留
 │       └── resources/
 │           ├── application.yml
@@ -255,7 +256,7 @@ youcc_web/
 
 | 编号 | 功能 | 说明 |
 |---|---|---|
-| A-01 | 登录 / 登出 / 改密码 | Bearer JWT；Redis 限流防爆破 |
+| A-01 | 登录 / 登出 / 改密码 | Redis 令牌（滑动过期）；Redis 限流防爆破 |
 | A-02 | 数据概览 | 文章/评论/总浏览；近 N 天 PV/UV 趋势；热门文章 Top10；缓存命中率与搜索索引状态卡片 |
 | A-03 | 文章列表 | 草稿/已发布筛选、关键词搜索、分页、置顶、逻辑删除 |
 | A-04 | 文章编辑 | Markdown 分屏、实时预览、粘贴上传、封面、分类/标签（可即时新建）、摘要、slug 校验、发布/存草稿、30s 自动保存 + localStorage 兜底 |
@@ -298,7 +299,7 @@ youcc_web/
 | C-12 | 接口限流 | 各限流计数器 | `blog:rl:{scene}:{ip}` | 场景而定 | 自然过期 | 评论/登录/上传/搜索防刷 |
 | C-13 | 搜索联想防抖缓存 | 热门前缀联想结果 | `blog:suggest:{hash}` | 5 min | 文章索引变更清空 | 搜索框高频请求保护 |
 | C-14 | 索引重建锁 | 分布式锁（防并发重建） | `blog:lock:search:rebuild` | 30 min（自动续期） | 任务结束手动释放 | 保证同一时刻只一个重建任务 |
-| C-15 | JWT 注销黑名单（可选） | 注销后剩余有效期 | `blog:jwt:revoked:{jti}` | 剩余 TTL | 自然过期 | 支持立即注销（默认不启用） |
+| C-15 | 登录令牌（非缓存） | 令牌 → 用户 ID 映射 | `blog:auth:token:{token}` / `blog:auth:user:{userId}` | 7 天（滑动） | 登出 / 改密码 / 过期 | 认证与吊销 |
 
 **缓存带来的具体功能能力**
 
@@ -727,7 +728,7 @@ SEARCH_ENABLED=true
 
 ### M1 项目骨架（tag: m1）
 
-**交付**：目录结构；Spring Boot 骨架（health、Result/错误码/异常、MyBatis-Plus、Security 放行、JWT 工具、Redis/Meili 客户端配置但**可关闭**）；Nuxt 骨架（Tailwind、布局、首页占位、双通道、devProxy）；deploy 全套（compose dev/prod 7 服务、init.sql、nginx、.env.example）；AI 预留；DataInitializer。
+**交付**：目录结构；Spring Boot 骨架（health、Result/错误码/异常、MyBatis-Plus、Security 放行、Redis/Meili 客户端配置但**可关闭**）；Nuxt 骨架（Tailwind、布局、首页占位、双通道、devProxy）；deploy 全套（compose dev/prod 7 服务、init.sql、nginx、.env.example）；AI 预留；DataInitializer。
 
 **验收**：
 - [ ] dev compose 起 mysql/minio/redis/meili，全部 healthy；

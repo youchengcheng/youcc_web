@@ -58,7 +58,7 @@
 | 路径 | 去向 | 认证 | 缓存 |
 |---|---|---|---|
 | `/` `/post/*` `/category/*` 等 | youcc-vue（SSR） | 匿名 | Nuxt 内部经 `/api` 命中 Redis |
-| `/admin/**` | youcc-vue（SPA 壳） | 客户端 JWT | 不缓存 |
+| `/admin/**` | youcc-vue（SPA 壳） | 客户端令牌（Bearer） | 不缓存 |
 | `/api/**` | weblog | 按接口 | 公开读接口 Redis |
 | `/media/**` | minio | 匿名只读 | 浏览器/Nginx 强缓存 1 年 |
 | `/rss.xml` `/sitemap.xml` | Nitro route | 匿名 | Nginx 短缓存 10 分钟 |
@@ -87,7 +87,7 @@
 | `service/storage` | MinIO 上传/删除/URL |
 | `service/article` | 渲染管线、slug、事件发布 |
 | `task` | 60s 计数落库、索引健康探测 |
-| `security` | JWT 过滤器、登录限流 |
+| `security` | 令牌过滤器、认证处理、登录限流 |
 | `ai` | Spring AI 预留（条件装配） |
 
 ### 2.3 数据组件
@@ -522,8 +522,8 @@ POST /api/admin/search/index/rebuild
 
 ### 9.2 认证与授权
 
-- 单管理员；JWT HS256（`JWT_SECRET` ≥32 字节随机）；7 天有效。
-- 所有 `/api/admin/**` 经 JWT 过滤器校验；无角色体系（单用户）。
+- 单管理员；登录签发的令牌为不透明随机串，服务端副本存 Redis（`blog:auth:token:{token} → userId`），TTL 7 天、滑动续期。
+- 所有 `/api/admin/**` 经令牌过滤器校验（查 Redis）；无角色体系（单用户）；登出/改密码可立即吊销。
 - 登录限流 + 失败锁定；密码 BCrypt（cost 10）。
 
 ### 9.3 输入与输出

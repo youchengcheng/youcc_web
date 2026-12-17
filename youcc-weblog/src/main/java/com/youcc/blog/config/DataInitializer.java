@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
 @Component
 public class DataInitializer implements ApplicationRunner {
 
+    /** 管理员固定用户名 */
     private static final String ADMIN_USERNAME = "admin";
 
     @Resource
@@ -57,6 +58,7 @@ public class DataInitializer implements ApplicationRunner {
      * 创建管理员账号（已存在则跳过）。
      */
     private void initAdmin() {
+        // 查管理员是否已存在（幂等判断）
         Long count = userMapper.selectCount(
                 Wrappers.<User>lambdaQuery().eq(User::getUsername, ADMIN_USERNAME));
         if (count != null && count > 0) {
@@ -64,6 +66,7 @@ public class DataInitializer implements ApplicationRunner {
             return;
         }
 
+        // 密码来自配置；未配置则随机生成
         boolean generated = false;
         String password = initPassword;
         if (password == null || password.isBlank()) {
@@ -71,6 +74,7 @@ public class DataInitializer implements ApplicationRunner {
             generated = true;
         }
 
+        // 密码经 BCrypt 加密后入库，绝不明文存储
         LocalDateTime now = LocalDateTime.now();
         User admin = User.builder()
                 .username(ADMIN_USERNAME)
@@ -82,6 +86,7 @@ public class DataInitializer implements ApplicationRunner {
         userMapper.insert(admin);
 
         if (generated) {
+            // 随机密码只在此处打印一次，务必记录
             log.warn("已创建管理员账号 admin，随机初始密码：{}", password);
             log.warn("请登录后立即修改密码（未配置 ADMIN_INIT_PASSWORD 时每次换库都会重新生成）");
         } else {
@@ -95,6 +100,7 @@ public class DataInitializer implements ApplicationRunner {
      * 一次查出全部已有键后在内存比对，避免 11 个键各查一次数据库。
      */
     private void initSettings() {
+        // 默认设置键值（顺序保持稳定，便于阅读与日志）
         Map<String, String> defaults = new LinkedHashMap<>();
         defaults.put("site_title", "YouCC Blog");
         defaults.put("site_subtitle", "记录与分享");
@@ -117,6 +123,7 @@ public class DataInitializer implements ApplicationRunner {
 
         int created = 0;
         LocalDateTime now = LocalDateTime.now();
+        // 只插入缺失的键，已有值不覆盖
         for (Map.Entry<String, String> entry : defaults.entrySet()) {
             if (existingKeys.contains(entry.getKey())) {
                 continue;

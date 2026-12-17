@@ -100,6 +100,7 @@
 | 50001 | 500 | 服务器内部错误 |
 | 50301 | 503 | AI 功能未启用 |
 | 50302 | 503 | 搜索引擎不可用且降级失败 |
+| 50303 | 503 | 认证服务暂不可用（Redis 不可用） |
 
 **参数校验失败示例**
 
@@ -198,12 +199,15 @@
   "code": 0,
   "message": "ok",
   "data": {
-    "token": "eyJhbGciOiJIUzI1NiJ9.xxx.yyy",
+    "token": "K7xP9mQ2vR8sT4wY6zA1bC3dE5fG7hJ9kL0mN",
     "expiresAt": "2026-12-22T02:11:00Z",
     "user": { "id": 1, "username": "admin", "nickname": "YouCC", "avatar": null }
   }
 }
 ```
+
+> 令牌为不透明随机串（非 JWT），服务端副本存于 Redis，有效期 7 天且**滑动续期**
+> （剩余不足 3 天时自动续满）。登出、修改密码会立即吊销对应令牌。
 
 **失败**
 
@@ -224,7 +228,7 @@
 
 `POST /api/admin/auth/logout` · 需认证
 
-返回 `204 No Content`。前端清除本地 token；若启用注销黑名单，服务端将 jti 写入 Redis 至过期。
+服务端立即删除 Redis 中的当前令牌（真正失效），返回 `{ "code": 0, "message": "ok", "data": null }`。
 
 ### 4.4 修改密码
 
@@ -234,7 +238,7 @@
 { "oldPassword": "old", "newPassword": "new-password-8+" }
 ```
 
-返回 `{ "code": 0, "message": "ok", "data": null }`。旧密码错误返回 `40001`。
+成功后**吊销该用户全部令牌**（所有设备需重新登录）。旧密码错误返回 `40001`。
 
 ---
 

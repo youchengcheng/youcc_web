@@ -34,6 +34,7 @@ public class JsonUtils {
         try {
             return objectMapper.writeValueAsString(value);
         } catch (JsonProcessingException e) {
+            // 序列化失败属于编程错误，记日志并抛出运行时异常
             log.error("JSON 序列化失败: {}", value.getClass().getName(), e);
             throw new IllegalArgumentException("JSON 序列化失败", e);
         }
@@ -52,6 +53,7 @@ public class JsonUtils {
         try {
             return objectMapper.readValue(json, type);
         } catch (JsonProcessingException e) {
+            // 反序列化失败通常是缓存脏数据或字段变更，记日志并抛出
             log.error("JSON 反序列化失败: {}", type.getName(), e);
             throw new IllegalArgumentException("JSON 反序列化失败", e);
         }

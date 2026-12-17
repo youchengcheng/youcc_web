@@ -57,7 +57,7 @@ YouCC Blog 是一个前后端分离的个人博客系统。**Nuxt 3 SSR** 渲染
 
 | 层 | 技术 |
 |---|---|
-| 后端 | Java 17 · Spring Boot 3.5 · MyBatis-Plus · Spring Security + JWT |
+| 后端 | Java 21 · Spring Boot 3.5 · MyBatis-Plus · Spring Security + Redis 令牌 |
 | 数据 | MySQL 8（主数据）· Redis 7（缓存/计数/限流） |
 | 搜索 | Meilisearch 1.x（中文分词、容错、高亮；MySQL FULLTEXT 降级） |
 | 前端 | Nuxt 3 SSR · Vue 3 · TypeScript · Tailwind CSS · Element Plus（后台） |
@@ -76,7 +76,7 @@ YouCC Blog 是一个前后端分离的个人博客系统。**Nuxt 3 SSR** 渲染
                            ▼          ▼           ▼
                 ┌────────────────┐ ┌────────────┐ ┌──────────────┐
                 │ Nuxt 3 SSR     │ │ Spring Boot│ │ MinIO        │
-                │ 前台 + /admin  │ │ REST + JWT │ │ 图片存储      │
+                │ 前台 + /admin  │ │ REST+Token │ │ 图片存储      │
                 └────────────────┘ └─────┬──────┘ └──────────────┘
                                          │
                      ┌───────────────────┼────────────────────┐
@@ -131,7 +131,7 @@ cd youcc-vue && npm install && npm run dev
 
 ```bash
 cd deploy
-cp .env.example .env        # 填写数据库密码、JWT_SECRET、MEILI_MASTER_KEY、域名等
+cp .env.example .env        # 填写数据库密码、MEILI_MASTER_KEY、域名等
 docker compose up -d --build
 ```
 
@@ -148,7 +148,7 @@ Nginx 对外路由：`/` → Nuxt SSR，`/api` → Spring Boot，`/media` → Mi
 | `REDIS_*` | 缓存地址与内存上限 |
 | `MEILI_*` | 搜索地址、master key、索引名 |
 | `SEARCH_ENABLED` | 搜索开关（关闭则降级 MySQL） |
-| `JWT_SECRET` | JWT 签名密钥（`openssl rand -base64 48`） |
+| `AUTH_EXPIRE_DAYS` | 登录令牌有效期（天，默认 7，滑动续期） |
 | `ADMIN_INIT_PASSWORD` | 初始管理员密码 |
 | `AI_*` | Spring AI 预留配置，留空不影响启动 |
 

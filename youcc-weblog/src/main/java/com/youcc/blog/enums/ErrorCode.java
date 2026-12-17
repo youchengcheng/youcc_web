@@ -38,7 +38,10 @@ public enum ErrorCode {
     AI_DISABLED(50301, HttpStatus.SERVICE_UNAVAILABLE, "AI 功能未启用"),
 
     /** 搜索引擎与降级通道均不可用 */
-    SEARCH_UNAVAILABLE(50302, HttpStatus.SERVICE_UNAVAILABLE, "搜索服务暂不可用");
+    SEARCH_UNAVAILABLE(50302, HttpStatus.SERVICE_UNAVAILABLE, "搜索服务暂不可用"),
+
+    /** 认证存储（Redis）不可用 */
+    AUTH_UNAVAILABLE(50303, HttpStatus.SERVICE_UNAVAILABLE, "认证服务暂不可用，请稍后重试");
 
     /** 业务错误码 */
     private final int code;
