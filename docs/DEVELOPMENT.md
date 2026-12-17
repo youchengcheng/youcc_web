@@ -818,6 +818,7 @@ AI 功能按 5.3 backlog 分批实现。
 ### 12.1 后端
 
 - 分层 `controller → service → mapper`；DTO 与 Entity 分离。
+- Service 采用「接口 + 实现类」：**实现类中调用另一个 Service 时直接注入实现类 `XxxServiceImpl`（如 `AuthServiceImpl` 注入 `TokenServiceImpl`），不要注入接口**；接口仅由 Controller、过滤器、RPC 等外部调用方注入。
 - 统一 `Result<T>`；`BizException(code,message)` + 全局异常处理；Jakarta Validation 参数校验。
 - MyBatis-Plus：`@TableLogic`、`MetaObjectHandler`、分页插件。
 - 缓存：业务不直接注入 `RedisTemplate`，一律走 `CacheService`；Key 必须带 group 版本号与 TTL。

@@ -1,10 +1,10 @@
 package com.youcc.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.youcc.blog.dto.ChangePasswordRequest;
-import com.youcc.blog.dto.LoginRequest;
-import com.youcc.blog.dto.LoginResponse;
-import com.youcc.blog.dto.UserBrief;
+import com.youcc.blog.dto.request.ChangePasswordRequestDto;
+import com.youcc.blog.dto.request.LoginRequestDto;
+import com.youcc.blog.dto.response.LoginResponseDto;
+import com.youcc.blog.dto.response.UserBriefDto;
 import com.youcc.blog.entity.User;
 import com.youcc.blog.enums.ErrorCode;
 import com.youcc.blog.exception.BizException;
@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
  * 认证服务实现。
  * <p>
  * 登录校验使用 Spring Security 提供的 BCryptPasswordEncoder；
- * 令牌的签发/校验/吊销由 {@link TokenService} 完成，服务端无状态依赖 Session。
+ * 令牌的签发/校验/吊销由 {@link TokenServiceImpl} 完成，服务端无状态依赖 Session。
  */
 @Slf4j
 @Service
@@ -35,10 +35,10 @@ public class AuthServiceImpl implements AuthService {
     private BCryptPasswordEncoder passwordEncoder;
 
     @Resource
-    private TokenService tokenService;
+    private TokenServiceImpl tokenService;
 
     @Override
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponseDto login(LoginRequestDto request) {
         // 按用户名查询管理员（username 唯一）
         User user = userMapper.selectOne(
                 Wrappers.<User>lambdaQuery().eq(User::getUsername, request.getUsername()));
@@ -57,10 +57,10 @@ public class AuthServiceImpl implements AuthService {
         TokenService.IssuedToken issued = tokenService.issue(user.getId());
         log.info("管理员登录成功 username={}", user.getUsername());
         // 组装响应：令牌、过期时间、脱敏后的用户信息
-        return LoginResponse.builder()
+        return LoginResponseDto.builder()
                 .token(issued.value())
                 .expiresAt(issued.expiresAt())
-                .user(UserBrief.of(user))
+                .user(UserBriefDto.of(user))
                 .build();
     }
 
@@ -71,17 +71,17 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public UserBrief me(Long userId) {
+    public UserBriefDto me(Long userId) {
         User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "用户不存在");
         }
         // 转为不含密码的 DTO
-        return UserBrief.of(user);
+        return UserBriefDto.of(user);
     }
 
     @Override
-    public void changePassword(Long userId, ChangePasswordRequest request) {
+    public void changePassword(Long userId, ChangePasswordRequestDto request) {
         User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "用户不存在");

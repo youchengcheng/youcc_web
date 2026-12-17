@@ -1,7 +1,7 @@
 package com.youcc.blog.service.impl;
 
 import com.youcc.blog.config.AuthProperties;
-import com.youcc.blog.enums.RedisKeyEnum;
+import com.youcc.blog.common.constant.RedisKeyConstants;
 import com.youcc.blog.service.TokenService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -149,10 +149,10 @@ public class TokenServiceImpl implements TokenService {
     }
 
     private String tokenKey(String token) {
-        return RedisKeyEnum.AUTH_TOKEN.buildKey(token);
+        return RedisKeyConstants.buildKey(RedisKeyConstants.AUTH_TOKEN_PREFIX, token);
     }
 
     private String userTokensKey(Long userId) {
-        return RedisKeyEnum.AUTH_USER_TOKENS.buildKey(userId);
+        return RedisKeyConstants.buildKey(RedisKeyConstants.AUTH_USER_TOKENS_PREFIX, userId);
     }
 }

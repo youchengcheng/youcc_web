@@ -1,4 +1,4 @@
-package com.youcc.blog.dto;
+package com.youcc.blog.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,13 +8,13 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * 登录响应。
+ * 登录响应 DTO。
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class LoginResponse {
+public class LoginResponseDto {
 
     /** 访问令牌，前端保存并在请求头携带 Authorization: Bearer {token} */
     private String token;
@@ -23,5 +23,5 @@ public class LoginResponse {
     private Instant expiresAt;
 
     /** 当前登录用户信息 */
-    private UserBrief user;
+    private UserBriefDto user;
 }

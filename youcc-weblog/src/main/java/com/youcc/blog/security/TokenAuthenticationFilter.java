@@ -1,5 +1,6 @@
 package com.youcc.blog.security;
 
+import com.youcc.blog.common.constant.AuthConstants;
 import com.youcc.blog.service.TokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -32,15 +33,6 @@ import java.util.List;
 @Slf4j
 public class TokenAuthenticationFilter extends OncePerRequestFilter {
 
-    /** 请求属性：认证存储（Redis）不可用 */
-    public static final String ATTR_AUTH_UNAVAILABLE = "AUTH_STORE_UNAVAILABLE";
-
-    /** 令牌所在请求头 */
-    private static final String HEADER = "Authorization";
-
-    /** Bearer 前缀（含一个空格） */
-    private static final String BEARER_PREFIX = "Bearer ";
-
     private final TokenService tokenService;
 
     public TokenAuthenticationFilter(TokenService tokenService) {
@@ -69,7 +61,7 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (DataAccessException e) {
                 // Redis 故障：不能误判为「未登录」，标记后由入口点返回 503
-                request.setAttribute(ATTR_AUTH_UNAVAILABLE, Boolean.TRUE);
+                request.setAttribute(AuthConstants.ATTR_AUTH_UNAVAILABLE, Boolean.TRUE);
                 log.warn("认证存储不可用: {} {}", request.getMethod(), request.getRequestURI(), e);
             }
         }
@@ -81,13 +73,13 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
      * 从请求头提取 Bearer 令牌，缺失或格式不符返回 null。
      */
     public static String extractToken(HttpServletRequest request) {
-        String header = request.getHeader(HEADER);
+        String header = request.getHeader(AuthConstants.HEADER);
         // 不是 Bearer 格式 → 无令牌
-        if (header == null || !header.startsWith(BEARER_PREFIX)) {
+        if (header == null || !header.startsWith(AuthConstants.BEARER_PREFIX)) {
             return null;
         }
         // 去掉前缀并去除首尾空白
-        String token = header.substring(BEARER_PREFIX.length()).trim();
+        String token = header.substring(AuthConstants.BEARER_PREFIX.length()).trim();
         return token.isEmpty() ? null : token;
     }
 }

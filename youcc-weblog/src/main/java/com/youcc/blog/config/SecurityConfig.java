@@ -2,6 +2,7 @@ package com.youcc.blog.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.youcc.blog.common.Result;
+import com.youcc.blog.common.constant.AuthConstants;
 import com.youcc.blog.enums.ErrorCode;
 import com.youcc.blog.security.TokenAuthenticationFilter;
 import com.youcc.blog.service.TokenService;
@@ -61,7 +62,7 @@ public class SecurityConfig {
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, ex) -> {
                             // Redis 不可用 → 503；否则 → 401
-                            ErrorCode code = request.getAttribute(TokenAuthenticationFilter.ATTR_AUTH_UNAVAILABLE) != null
+                            ErrorCode code = request.getAttribute(AuthConstants.ATTR_AUTH_UNAVAILABLE) != null
                                     ? ErrorCode.AUTH_UNAVAILABLE
                                     : ErrorCode.UNAUTHORIZED;
                             writeError(response, objectMapper, code);

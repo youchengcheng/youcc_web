@@ -1,4 +1,4 @@
-package com.youcc.blog.dto;
+package com.youcc.blog.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -8,13 +8,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 登录请求。
+ * 登录请求 DTO。
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class LoginRequest {
+public class LoginRequestDto {
 
     /** 用户名 */
     @NotBlank(message = "用户名不能为空")

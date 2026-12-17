@@ -1,10 +1,10 @@
 package com.youcc.blog.controller.admin;
 
 import com.youcc.blog.common.Result;
-import com.youcc.blog.dto.ChangePasswordRequest;
-import com.youcc.blog.dto.LoginRequest;
-import com.youcc.blog.dto.LoginResponse;
-import com.youcc.blog.dto.UserBrief;
+import com.youcc.blog.dto.request.ChangePasswordRequestDto;
+import com.youcc.blog.dto.request.LoginRequestDto;
+import com.youcc.blog.dto.response.LoginResponseDto;
+import com.youcc.blog.dto.response.UserBriefDto;
 import com.youcc.blog.security.TokenAuthenticationFilter;
 import com.youcc.blog.service.AuthService;
 import jakarta.annotation.Resource;
@@ -32,7 +32,7 @@ public class AuthController {
      * 登录。公开接口，无需令牌。
      */
     @PostMapping("/login")
-    public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+    public Result<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto request) {
         // @Valid 校验失败由全局异常处理器转为 40001 + fields
         return Result.ok(authService.login(request));
     }
@@ -53,7 +53,7 @@ public class AuthController {
      * {@code @AuthenticationPrincipal} 注入的是过滤器放入 SecurityContext 的 principal（用户 ID）。
      */
     @GetMapping("/me")
-    public Result<UserBrief> me(@AuthenticationPrincipal Long userId) {
+    public Result<UserBriefDto> me(@AuthenticationPrincipal Long userId) {
         return Result.ok(authService.me(userId));
     }
 
@@ -62,7 +62,7 @@ public class AuthController {
      */
     @PutMapping("/password")
     public Result<Void> changePassword(@AuthenticationPrincipal Long userId,
-                                       @Valid @RequestBody ChangePasswordRequest request) {
+                                       @Valid @RequestBody ChangePasswordRequestDto request) {
         authService.changePassword(userId, request);
         return Result.ok();
     }
