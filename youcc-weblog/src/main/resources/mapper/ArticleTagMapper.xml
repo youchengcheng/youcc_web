@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.youcc.blog.mapper.ArticleTagMapper">
+
+    <!-- 统计各标签下的文章数：关联 article 过滤逻辑删除与状态 -->
+    <select id="countArticlesByTag" resultType="java.util.Map">
+        SELECT at.tag_id AS tag_id, COUNT(*) AS cnt
+        FROM article_tag at
+        JOIN article a ON a.id = at.article_id AND a.deleted = 0
+        <where>
+            <if test="status != null">
+                a.status = #{status}
+            </if>
+        </where>
+        GROUP BY at.tag_id
+    </select>
+
+</mapper>

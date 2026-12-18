@@ -390,7 +390,7 @@
 
 ### 7.1 分类列表
 
-`GET /api/categories`
+`GET /api/categories/list`
 
 ```json
 {
@@ -406,7 +406,7 @@
 
 ### 7.2 标签列表
 
-`GET /api/tags`
+`GET /api/tags/list`
 
 ```json
 {
@@ -415,6 +415,8 @@
   "data": [ { "id": 5, "name": "Redis", "slug": "redis", "articleCount": 12 } ]
 }
 ```
+
+按已发布文章数降序（相同按 `id` 升序），仅统计已发布文章。
 
 ### 7.3 归档
 
@@ -693,19 +695,19 @@
 
 | 方法 | 路径 | 请求体 | 说明 |
 |---|---|---|---|
-| GET | `/api/admin/categories` | — | 全量（含文章数） |
-| POST | `/api/admin/categories` | `{ "name","slug","description","sort" }` | 新建 |
-| PUT | `/api/admin/categories/{id}` | 同上 | 更新；改名触发受影响文章索引更新 |
-| DELETE | `/api/admin/categories/{id}` | — | 被引用时 `40901` |
+| GET | `/api/admin/categories/list` | — | 全量（含文章数） |
+| POST | `/api/admin/categories/create` | `{ "name","slug","description","sort" }` | 新建 |
+| PUT | `/api/admin/categories/{id}/update` | 同上 | 更新；改名触发受影响文章索引更新 |
+| DELETE | `/api/admin/categories/{id}/delete` | — | 被引用时 `40901` |
 
 ### 11.2 标签
 
 | 方法 | 路径 | 请求体 |
 |---|---|---|
-| GET | `/api/admin/tags` | — |
-| POST | `/api/admin/tags` | `{ "name","slug" }` |
-| PUT | `/api/admin/tags/{id}` | 同上 |
-| DELETE | `/api/admin/tags/{id}` | —（自动清理 `article_tag` 并更新索引） |
+| GET | `/api/admin/tags/list` | — |
+| POST | `/api/admin/tags/create` | `{ "name","slug" }` |
+| PUT | `/api/admin/tags/{id}/update` | 同上 |
+| DELETE | `/api/admin/tags/{id}/delete` | —（自动清理 `article_tag` 并更新索引） |
 
 ### 11.3 友链
 

@@ -439,8 +439,8 @@ CREATE DATABASE IF NOT EXISTS youcc_web
 | GET | `/api/articles/{slug}` | 文章详情 | C-02 |
 | GET | `/api/articles/{slug}/related` | 相关文章（Meili 相似） | — |
 | POST | `/api/articles/{id}/view` | 浏览上报（Redis 计数） | C-09/C-10 |
-| GET | `/api/categories` | 分类列表 + 文章数 | C-03 |
-| GET | `/api/tags` | 标签列表 + 使用次数 | C-03 |
+| GET | `/api/categories/list` | 分类列表 + 文章数 | C-03 |
+| GET | `/api/tags/list` | 标签列表 + 使用次数 | C-03 |
 | GET | `/api/archives` | 归档分组 | C-04 |
 | GET | `/api/search` | **Meilisearch 搜索**（降级 MySQL） | — |
 | GET | `/api/search/suggest` | **搜索联想 Top5 标题 + Top3 标签** | C-13 |
@@ -458,8 +458,8 @@ CREATE DATABASE IF NOT EXISTS youcc_web
 |---|---|
 | 认证 | `POST /auth/login`、`POST /auth/logout`、`GET /auth/me`、`PUT /auth/password` |
 | 文章 | `GET/POST /articles`、`GET/PUT/DELETE /articles/{id}`、`PUT /articles/{id}/draft`、`/publish`、`/unpublish`、`/top`、`GET /articles/slug-available` |
-| 分类 | `GET/POST /categories`、`PUT/DELETE /categories/{id}` |
-| 标签 | `GET/POST /tags`、`PUT/DELETE /tags/{id}` |
+| 分类 | `GET /categories/list`、`POST /categories/create`、`PUT /categories/{id}/update`、`DELETE /categories/{id}/delete` |
+| 标签 | `GET /tags/list`、`POST /tags/create`、`PUT /tags/{id}/update`、`DELETE /tags/{id}/delete` |
 | 评论 | `GET /comments`、`PUT /comments/{id}/status`、`DELETE /comments/{id}` |
 | 友链 | `GET/POST /friend-links`、`PUT/DELETE /friend-links/{id}` |
 | 附件 | `POST /attachments`、`GET /attachments`、`DELETE /attachments/{id}` |

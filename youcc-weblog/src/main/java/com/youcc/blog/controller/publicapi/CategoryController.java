@@ -24,7 +24,7 @@ public class CategoryController {
     /**
      * 分类列表：按 sort 升序，仅统计已发布文章。
      */
-    @GetMapping
+    @GetMapping("/list")
     public Result<List<CategoryStatDto>> list() {
         // 只返回公开字段（不含 sort/时间），文章数仅统计 status=1 的文章
         return Result.ok(categoryService.listPublic());

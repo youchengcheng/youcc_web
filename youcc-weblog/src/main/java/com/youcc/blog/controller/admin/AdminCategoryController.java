@@ -31,7 +31,7 @@ public class AdminCategoryController {
     /**
      * 全量分类列表（含文章数）。
      */
-    @GetMapping
+    @GetMapping("/list")
     public Result<List<CategoryDto>> list() {
         // 管理端统计全部文章（含草稿），不走公开缓存
         return Result.ok(categoryService.listAdmin());
@@ -40,7 +40,7 @@ public class AdminCategoryController {
     /**
      * 新建分类。
      */
-    @PostMapping
+    @PostMapping("/create")
     public Result<CategoryDto> create(@Valid @RequestBody CategorySaveRequestDto categorySaveRequestDto) {
         // @Valid 校验失败由全局异常处理器转为 40001 + fields
         return Result.ok(categoryService.create(categorySaveRequestDto));
@@ -49,7 +49,7 @@ public class AdminCategoryController {
     /**
      * 更新分类（全量覆盖）。
      */
-    @PutMapping("/{id}")
+    @PutMapping("/{id}/update")
     public Result<CategoryDto> update(@PathVariable Long id,
                                       @Valid @RequestBody CategorySaveRequestDto categorySaveRequestDto) {
         // 分类不存在返回 40401；slug 冲突返回 40901
@@ -59,7 +59,7 @@ public class AdminCategoryController {
     /**
      * 删除分类；仍被文章引用时返回 40901。
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/{id}/delete")
     public Result<Void> delete(@PathVariable Long id) {
         // 有文章引用时服务层抛 40901，不会执行删除
         categoryService.delete(id);

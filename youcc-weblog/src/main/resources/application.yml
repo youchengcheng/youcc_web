@@ -30,6 +30,8 @@ spring:
           min-idle: 0
 
 mybatis-plus:
+  # 复杂 SQL 写在 XML 映射文件中
+  mapper-locations: classpath*:/mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
