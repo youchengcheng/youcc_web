@@ -22,6 +22,7 @@
         <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <flexmark.version>0.64.8</flexmark.version>
         <html-sanitizer.version>20240325.1</html-sanitizer.version>
+        <pinyin4j.version>2.5.1</pinyin4j.version>
         <meilisearch.version>0.22.1</meilisearch.version>
         <minio.version>8.5.7</minio.version>
         <okhttp.version>4.12.0</okhttp.version>
@@ -121,6 +122,13 @@
             <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
             <artifactId>owasp-java-html-sanitizer</artifactId>
             <version>${html-sanitizer.version}</version>
+        </dependency>
+
+        <!-- 中文标题转拼音，用于自动生成文章 slug -->
+        <dependency>
+            <groupId>com.belerweb</groupId>
+            <artifactId>pinyin4j</artifactId>
+            <version>${pinyin4j.version}</version>
         </dependency>
 
         <!-- Spring AI 预留（默认关闭，启用时取消注释并配置 AI_* 环境变量，见 docs/DEVELOPMENT.md 第 9 章）
