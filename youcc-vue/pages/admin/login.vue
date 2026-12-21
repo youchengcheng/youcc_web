@@ -1,12 +1,17 @@
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 text-[var(--color-text)]">
-    <div class="w-full max-w-sm">
-      <div class="mb-8 text-center">
-        <h1 class="text-2xl font-bold text-[var(--color-primary)]">YouCC Blog</h1>
-        <p class="mt-2 text-sm text-[var(--color-muted)]">后台管理登录</p>
-      </div>
+  <div class="a-login">
+    <div class="a-login-inner">
+      <h1 class="a-login-brand">YouCC<span>Blog</span></h1>
+      <p class="a-login-note">后台管理登录</p>
 
-      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="onSubmit">
+      <el-form
+        ref="formRef"
+        class="a-login-form"
+        :model="form"
+        :rules="rules"
+        label-position="top"
+        @submit.prevent="onSubmit"
+      >
         <el-form-item label="用户名" prop="username">
           <el-input v-model="form.username" placeholder="请输入用户名" autocomplete="username" size="large" />
         </el-form-item>
@@ -21,13 +26,13 @@
             @keyup.enter="onSubmit"
           />
         </el-form-item>
-        <el-button type="primary" size="large" class="w-full" :loading="loading" @click="onSubmit">
+        <el-button class="a-login-submit" type="primary" size="large" :loading="loading" @click="onSubmit">
           登录
         </el-button>
       </el-form>
 
-      <p class="mt-6 text-center text-xs text-[var(--color-muted)]">
-        <NuxtLink to="/" class="hover:underline">返回首页</NuxtLink>
+      <p class="a-login-foot">
+        <NuxtLink to="/">返回首页</NuxtLink>
       </p>
     </div>
   </div>
@@ -35,12 +40,11 @@
 
 <script setup lang="ts">
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { useAuthStore } from '~/stores/auth'
-import { ApiError } from '~/utils/api-error'
 
+/** 后台登录：令牌存 localStorage，登录后进入文章列表 */
 definePageMeta({ layout: false })
 
-const auth = useAuthStore()
+const auth = useAuth()
 const router = useRouter()
 
 const formRef = ref<FormInstance>()
@@ -62,12 +66,7 @@ async function onSubmit() {
     ElMessage.success('登录成功')
     await router.push('/admin/articles')
   } catch (e: any) {
-    if (e instanceof ApiError) {
-      // 42901：登录限流或连续失败锁定
-      ElMessage.error(e.message || '登录失败')
-    } else {
-      ElMessage.error('网络异常，请稍后重试')
-    }
+    ElMessage.error(e?.message || '登录失败')
   } finally {
     loading.value = false
   }

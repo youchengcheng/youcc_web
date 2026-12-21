@@ -3,10 +3,10 @@
 </template>
 
 <script setup lang="ts">
+/** 编辑已有文章 */
 definePageMeta({ layout: 'admin' })
 
 const route = useRoute()
-// 路由参数是字符串，转为数字；非法则回列表
 const articleId = computed(() => {
   const raw = Number(route.params.id)
   return Number.isFinite(raw) && raw > 0 ? raw : 0

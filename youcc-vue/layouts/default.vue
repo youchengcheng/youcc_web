@@ -1,20 +1,37 @@
 <template>
-  <div class="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-    <header class="border-b border-[var(--color-border)]">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-        <NuxtLink to="/" class="text-lg font-bold text-[var(--color-primary)]">
-          YouCC Blog
+  <div class="s-site">
+    <header class="s-head">
+      <div class="s-shell s-head-inner">
+        <NuxtLink to="/" class="s-brand">
+          <span class="s-brand-main">YouCC</span>
+          <span class="s-brand-sub">Blog</span>
         </NuxtLink>
-        <nav class="text-sm text-[var(--color-muted)]">建设中的个人博客</nav>
+        <nav class="s-nav" aria-label="站内导航">
+          <NuxtLink to="/">文章</NuxtLink>
+          <NuxtLink to="/categories">分类</NuxtLink>
+          <NuxtLink to="/tags">标签</NuxtLink>
+          <NuxtLink to="/archives">归档</NuxtLink>
+        </nav>
       </div>
     </header>
 
-    <main class="mx-auto max-w-5xl px-6 py-10">
+    <main class="s-main">
       <slot />
     </main>
 
-    <footer class="border-t border-[var(--color-border)] py-6 text-center text-xs text-[var(--color-muted)]">
-      © 2026 YouCC
+    <footer class="s-foot">
+      <div class="s-shell s-foot-inner">
+        <span>© {{ year }} YouCC Blog</span>
+        <span class="s-foot-links">
+          <NuxtLink to="/archives">按时间归档</NuxtLink>
+          <NuxtLink to="/admin/login">管理登录</NuxtLink>
+        </span>
+      </div>
     </footer>
   </div>
 </template>
+
+<script setup lang="ts">
+/** 前台公开展示布局 */
+const year = new Date().getFullYear()
+</script>

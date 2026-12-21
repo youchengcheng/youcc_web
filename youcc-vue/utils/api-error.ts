@@ -1,14 +1,14 @@
 /**
- * 接口错误类型：携带后端业务码、HTTP 状态码与参数校验明细。
+ * 接口错误：统一携带业务码、HTTP 状态码与参数校验明细。
  */
 export class ApiError extends Error {
-  /** 业务错误码（0 成功；-1 表示网络/未知错误） */
+  /** 业务错误码（200 成功；-1 表示网络或未知错误） */
   code: number
 
   /** HTTP 状态码，0 表示未收到响应 */
   status: number
 
-  /** 参数校验失败时的字段明细（40001） */
+  /** 40001 参数校验失败时的字段明细 */
   fields?: Record<string, string>
 
   constructor(code: number, message: string, status = 0, fields?: Record<string, string>) {
@@ -20,21 +20,12 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * 从 $fetch 抛出的异常中解析后端统一响应体，转换为 ApiError。
- */
-export function toApiError(e: any): ApiError {
-  const status: number = e?.response?.status ?? 0
-  const data = e?.response?._data as
-    | { code?: number; message?: string; data?: { fields?: Record<string, string> } }
-    | undefined
-  const code = typeof data?.code === 'number' ? data.code : -1
-  let message = data?.message || e?.message || '请求失败'
-  const fields = data?.data?.fields
-  // 参数校验失败时把字段明细拼成可读提示
-  if (code === 40001 && fields) {
-    const detail = Object.values(fields).join('；')
-    if (detail) message = detail
-  }
-  return new ApiError(code, message, status, fields)
+/** 把接口错误转成 Nuxt 错误页（详情页 404、其余按 502 兜底） */
+export function toPageError(error: unknown): never {
+  const err = error as ApiError
+  const statusCode = err?.status || (err?.code === 40401 ? 404 : 502)
+  throw createError({
+    statusCode,
+    statusMessage: err?.message || '内容加载失败，请稍后重试',
+  })
 }

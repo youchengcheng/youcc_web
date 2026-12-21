@@ -1,17 +1,22 @@
 <template>
   <div>
-    <div class="mb-4 flex items-center justify-between">
-      <h2 class="text-lg font-semibold">标签管理</h2>
+    <div class="a-page-head">
+      <div>
+        <h1 class="a-page-title">标签</h1>
+        <p class="a-page-note">共 {{ rows.length }} 个标签</p>
+      </div>
       <el-button type="primary" @click="openCreate">新建标签</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="rows" border stripe>
-      <el-table-column prop="id" label="ID" width="70" />
+    <el-table v-loading="loading" :data="rows">
+      <el-table-column prop="id" label="ID" width="64" />
       <el-table-column prop="name" label="名称" min-width="140" />
       <el-table-column prop="slug" label="别名" min-width="140" />
-      <el-table-column prop="articleCount" label="文章数" width="90" />
-      <el-table-column prop="createdAt" label="创建时间" width="170" />
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column prop="articleCount" label="文章数" width="86" />
+      <el-table-column label="创建时间" width="160">
+        <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="140" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button link type="danger" @click="onDelete(row)">删除</el-button>
@@ -39,11 +44,11 @@
 <script setup lang="ts">
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import type { TagDto, TagSavePayload } from '~/types/api'
-import { ApiError } from '~/utils/api-error'
 
+/** 标签管理：列表与增删改 */
 definePageMeta({ layout: 'admin' })
 
-const api = useApiFetch()
+const api = useApi()
 
 const loading = ref(false)
 const rows = ref<TagDto[]>([])
@@ -53,7 +58,7 @@ async function load() {
   try {
     rows.value = await api.get<TagDto[]>('/admin/tags/list')
   } catch (e: any) {
-    ElMessage.error(e instanceof ApiError ? e.message : '加载标签失败')
+    ElMessage.error(e?.message || '加载标签失败')
   } finally {
     loading.value = false
   }
@@ -69,11 +74,7 @@ const rules: FormRules = {
   name: [{ required: true, message: '请输入标签名称', trigger: 'blur' }],
   slug: [
     { required: true, message: '请输入标签别名', trigger: 'blur' },
-    {
-      pattern: /^[a-z0-9-]{1,100}$/,
-      message: '仅支持小写字母、数字和 -，长度 1-100',
-      trigger: 'blur',
-    },
+    { pattern: /^[a-z0-9-]{1,100}$/, message: '仅支持小写字母、数字和 -，长度 1-100', trigger: 'blur' },
   ],
 }
 
@@ -101,7 +102,7 @@ async function onSubmit() {
   if (!valid) return
   saving.value = true
   try {
-    const payload: TagSavePayload = { name: form.name, slug: form.slug }
+    const payload: TagSavePayload = { name: form.name.trim(), slug: form.slug.trim() }
     if (editingId.value) {
       await api.put(`/admin/tags/${editingId.value}/update`, payload)
       ElMessage.success('标签已更新')
@@ -112,7 +113,7 @@ async function onSubmit() {
     dialogVisible.value = false
     await load()
   } catch (e: any) {
-    ElMessage.error(e instanceof ApiError ? e.message : '保存失败')
+    ElMessage.error(e?.message || '保存失败')
   } finally {
     saving.value = false
   }
@@ -120,11 +121,7 @@ async function onSubmit() {
 
 async function onDelete(row: TagDto) {
   try {
-    await ElMessageBox.confirm(
-      `确定删除标签「${row.name}」吗？该标签与文章的关联会一并清理。`,
-      '删除确认',
-      { type: 'warning' },
-    )
+    await ElMessageBox.confirm(`删除标签「${row.name}」会同时清理文章关联。`, '删除确认', { type: 'warning' })
   } catch {
     return
   }
@@ -133,7 +130,7 @@ async function onDelete(row: TagDto) {
     ElMessage.success('已删除')
     await load()
   } catch (e: any) {
-    ElMessage.error(e instanceof ApiError ? e.message : '删除失败')
+    ElMessage.error(e?.message || '删除失败')
   }
 }
 
