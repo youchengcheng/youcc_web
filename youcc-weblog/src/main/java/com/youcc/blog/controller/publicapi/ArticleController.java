@@ -4,6 +4,7 @@ import com.youcc.blog.common.PageResult;
 import com.youcc.blog.common.Result;
 import com.youcc.blog.dto.response.ArticleCardDto;
 import com.youcc.blog.dto.response.ArticleDetailDto;
+import com.youcc.blog.dto.response.RelatedArticleDto;
 import com.youcc.blog.service.ArticleService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 公开文章接口。匿名可访问。
@@ -45,5 +48,16 @@ public class ArticleController {
     public Result<ArticleDetailDto> detail(@PathVariable String slug) {
         // 不存在或未发布返回 40401
         return Result.ok(articleService.getPublicDetail(slug));
+    }
+
+    /**
+     * 相关文章（API.md 5.3）。
+     */
+    @GetMapping("/{slug}/related")
+    public Result<List<RelatedArticleDto>> related(@PathVariable String slug,
+                                                   @RequestParam(defaultValue = "5") int limit) {
+        // limit 限制在 1-10，避免一次取过多
+        int safeLimit = Math.min(Math.max(limit, 1), 10);
+        return Result.ok(articleService.listRelated(slug, safeLimit));
     }
 }

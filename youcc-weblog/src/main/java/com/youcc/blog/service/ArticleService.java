@@ -8,7 +8,10 @@ import com.youcc.blog.dto.response.ArticleAdminDetailDto;
 import com.youcc.blog.dto.response.ArticleCardDto;
 import com.youcc.blog.dto.response.ArticleDetailDto;
 import com.youcc.blog.dto.response.DraftSavedDto;
+import com.youcc.blog.dto.response.RelatedArticleDto;
 import com.youcc.blog.dto.response.SlugAvailableDto;
+
+import java.util.List;
 
 /**
  * 文章服务接口。
@@ -89,4 +92,12 @@ public interface ArticleService {
      * 公开文章详情（按 slug），含前后篇与相关文章。不存在或未发布返回 40401。
      */
     ArticleDetailDto getPublicDetail(String slug);
+
+    /**
+     * 相关文章（对应 API.md 5.3）：优先相似检索，当前降级为同标签按浏览量降序。
+     *
+     * @param slug  文章别名
+     * @param limit 返回数量（1-10）
+     */
+    List<RelatedArticleDto> listRelated(String slug, int limit);
 }

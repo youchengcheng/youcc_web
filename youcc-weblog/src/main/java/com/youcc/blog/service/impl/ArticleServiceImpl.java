@@ -14,6 +14,7 @@ import com.youcc.blog.dto.response.ArticleDetailDto;
 import com.youcc.blog.dto.response.ArticleNeighborDto;
 import com.youcc.blog.dto.response.CategoryBriefDto;
 import com.youcc.blog.dto.response.DraftSavedDto;
+import com.youcc.blog.dto.response.RelatedArticleDto;
 import com.youcc.blog.dto.response.SlugAvailableDto;
 import com.youcc.blog.dto.response.TagBriefDto;
 import com.youcc.blog.entity.Article;
@@ -21,6 +22,7 @@ import com.youcc.blog.entity.ArticleTag;
 import com.youcc.blog.entity.Category;
 import com.youcc.blog.entity.Tag;
 import com.youcc.blog.enums.ErrorCode;
+import com.youcc.blog.event.ArticleChangedEvent;
 import com.youcc.blog.exception.BizException;
 import com.youcc.blog.mapper.ArticleMapper;
 import com.youcc.blog.mapper.ArticleTagMapper;
@@ -31,6 +33,7 @@ import com.youcc.blog.util.MarkdownUtils;
 import com.youcc.blog.util.SlugUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,6 +72,10 @@ public class ArticleServiceImpl implements ArticleService {
     /** 标签 Mapper（校验标签存在、组装标签简要信息） */
     @Resource
     private TagMapper tagMapper;
+
+    /** 事件发布器：写操作事务内发布 ArticleChangedEvent，M4/M5 监听者做索引同步与缓存失效 */
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
 
     // ==================== 管理端 ====================
 
@@ -177,6 +184,9 @@ public class ArticleServiceImpl implements ArticleService {
         // 写入文章-标签关联
         saveArticleTags(article.getId(), tagIds);
         log.info("新建文章 id={} slug={} status={}", article.getId(), article.getSlug(), status);
+        // 发布事件：M4/M5 监听者在事务提交后同步索引、失效缓存
+        eventPublisher.publishEvent(new ArticleChangedEvent(
+                article.getId(), article.getSlug(), null, ArticleChangedEvent.Action.CREATED));
 
         return getAdminDetail(article.getId());
     }
@@ -235,6 +245,10 @@ public class ArticleServiceImpl implements ArticleService {
         articleTagMapper.delete(Wrappers.<ArticleTag>lambdaQuery().eq(ArticleTag::getArticleId, id));
         saveArticleTags(id, tagIds);
         log.info("更新文章 id={} slug={} status={}", id, slug, status);
+        // 发布事件：slug 变化时带上旧值，供索引同步删除旧文档
+        String oldSlug = existing.getSlug().equals(slug) ? null : existing.getSlug();
+        eventPublisher.publishEvent(new ArticleChangedEvent(
+                id, slug, oldSlug, ArticleChangedEvent.Action.UPDATED));
 
         return getAdminDetail(id);
     }
@@ -289,6 +303,8 @@ public class ArticleServiceImpl implements ArticleService {
                 .set(Article::getPublishedAt, existing.getPublishedAt() == null ? now : existing.getPublishedAt())
                 .set(Article::getUpdatedAt, now));
         log.info("发布文章 id={} slug={}", id, existing.getSlug());
+        eventPublisher.publishEvent(new ArticleChangedEvent(
+                id, existing.getSlug(), null, ArticleChangedEvent.Action.PUBLISHED));
     }
 
     /**
@@ -302,6 +318,8 @@ public class ArticleServiceImpl implements ArticleService {
                 .set(Article::getStatus, ArticleConstants.STATUS_DRAFT)
                 .set(Article::getUpdatedAt, LocalDateTime.now()));
         log.info("撤回文章 id={} slug={}", id, existing.getSlug());
+        eventPublisher.publishEvent(new ArticleChangedEvent(
+                id, existing.getSlug(), null, ArticleChangedEvent.Action.UNPUBLISHED));
     }
 
     /**
@@ -309,12 +327,14 @@ public class ArticleServiceImpl implements ArticleService {
      */
     @Override
     public void updateTop(Long id, Boolean isTop) {
-        getArticleOrThrow(id);
+        Article existing = getArticleOrThrow(id);
         articleMapper.update(null, Wrappers.<Article>lambdaUpdate()
                 .eq(Article::getId, id)
                 .set(Article::getIsTop, Boolean.TRUE.equals(isTop))
                 .set(Article::getUpdatedAt, LocalDateTime.now()));
         log.info("修改置顶 id={} isTop={}", id, isTop);
+        eventPublisher.publishEvent(new ArticleChangedEvent(
+                id, existing.getSlug(), null, ArticleChangedEvent.Action.TOP_CHANGED));
     }
 
     /**
@@ -329,6 +349,8 @@ public class ArticleServiceImpl implements ArticleService {
         // 清理关联，避免标签统计把已删除文章算进去
         articleTagMapper.delete(Wrappers.<ArticleTag>lambdaQuery().eq(ArticleTag::getArticleId, id));
         log.info("删除文章 id={} slug={}", id, existing.getSlug());
+        eventPublisher.publishEvent(new ArticleChangedEvent(
+                id, existing.getSlug(), null, ArticleChangedEvent.Action.DELETED));
     }
 
     /**
@@ -433,6 +455,48 @@ public class ArticleServiceImpl implements ArticleService {
                 .related(findRelated(article.getId(), tags))
                 .build();
         return detail;
+    }
+
+    /**
+     * 相关文章（API.md 5.3）：当前降级为同标签按浏览量降序；M4 接入 Meilisearch 相似检索。
+     */
+    @Override
+    public List<RelatedArticleDto> listRelated(String slug, int limit) {
+        Article article = articleMapper.selectOne(
+                Wrappers.<Article>lambdaQuery()
+                        .eq(Article::getSlug, slug)
+                        .eq(Article::getStatus, ArticleConstants.STATUS_PUBLISHED));
+        if (article == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "文章不存在或未发布");
+        }
+        List<Long> tagIds = articleTagMapper.selectList(
+                        Wrappers.<ArticleTag>lambdaQuery().eq(ArticleTag::getArticleId, article.getId()))
+                .stream().map(ArticleTag::getTagId).toList();
+        if (tagIds.isEmpty()) {
+            return List.of();
+        }
+        // 同标签的其他文章 ID
+        List<Long> relatedIds = articleTagMapper.selectList(
+                        Wrappers.<ArticleTag>lambdaQuery()
+                                .in(ArticleTag::getTagId, tagIds)
+                                .ne(ArticleTag::getArticleId, article.getId()))
+                .stream().map(ArticleTag::getArticleId).distinct().toList();
+        if (relatedIds.isEmpty()) {
+            return List.of();
+        }
+        return articleMapper.selectList(Wrappers.<Article>lambdaQuery()
+                        .in(Article::getId, relatedIds)
+                        .eq(Article::getStatus, ArticleConstants.STATUS_PUBLISHED)
+                        .orderByDesc(Article::getViews)
+                        .last("LIMIT " + limit))
+                .stream()
+                .map(a -> RelatedArticleDto.builder()
+                        .slug(a.getSlug())
+                        .title(a.getTitle())
+                        .cover(a.getCover())
+                        .publishedAt(a.getPublishedAt())
+                        .build())
+                .toList();
     }
 
     // ==================== 内部工具 ====================
