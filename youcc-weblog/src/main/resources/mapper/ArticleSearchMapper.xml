@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.youcc.blog.mapper.ArticleSearchMapper">
+
+    <!-- 降级检索：MySQL FULLTEXT 布尔模式；返回文章 ID 与命中得分 -->
+    <select id="searchFulltext" resultType="java.util.Map">
+        SELECT a.id AS id,
+               MATCH(a.title, a.summary, a.content_plain) AGAINST (#{keyword} IN BOOLEAN MODE) AS score
+        FROM article a
+        WHERE a.deleted = 0
+          AND a.status = 1
+          AND MATCH(a.title, a.summary, a.content_plain) AGAINST (#{keyword} IN BOOLEAN MODE)
+        <if test="categoryId != null">
+          AND a.category_id = #{categoryId}
+        </if>
+        <if test="articleIds != null and articleIds.size() > 0">
+          AND a.id IN
+          <foreach collection="articleIds" item="id" open="(" separator="," close=")">
+            #{id}
+          </foreach>
+        </if>
+        <if test="yearStart != null and yearEnd != null">
+          AND a.published_at &gt;= #{yearStart} AND a.published_at &lt; #{yearEnd}
+        </if>
+        ORDER BY
+        <choose>
+            <when test="sort == 'hot'">a.views DESC, a.published_at DESC</when>
+            <when test="sort == 'latest'">a.published_at DESC</when>
+            <otherwise>score DESC, a.published_at DESC</otherwise>
+        </choose>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 降级检索总数 -->
+    <select id="countFulltext" resultType="long">
+        SELECT COUNT(*)
+        FROM article a
+        WHERE a.deleted = 0
+          AND a.status = 1
+          AND MATCH(a.title, a.summary, a.content_plain) AGAINST (#{keyword} IN BOOLEAN MODE)
+        <if test="categoryId != null">
+          AND a.category_id = #{categoryId}
+        </if>
+        <if test="articleIds != null and articleIds.size() > 0">
+          AND a.id IN
+          <foreach collection="articleIds" item="id" open="(" separator="," close=")">
+            #{id}
+          </foreach>
+        </if>
+        <if test="yearStart != null and yearEnd != null">
+          AND a.published_at &gt;= #{yearStart} AND a.published_at &lt; #{yearEnd}
+        </if>
+    </select>
+
+    <!-- 联想：标题包含关键词的已发布文章，最多 5 条 -->
+    <select id="suggestTitles" resultType="java.util.Map">
+        SELECT a.slug AS slug, a.title AS title
+        FROM article a
+        WHERE a.deleted = 0
+          AND a.status = 1
+          AND a.title LIKE CONCAT('%', #{q}, '%')
+        ORDER BY a.views DESC, a.published_at DESC
+        LIMIT 5
+    </select>
+
+    <!-- 联想：名称或别名包含关键词的标签，最多 3 条 -->
+    <select id="suggestTags" resultType="java.util.Map">
+        SELECT t.slug AS slug, t.name AS name
+        FROM tag t
+        WHERE t.name LIKE CONCAT('%', #{q}, '%')
+           OR t.slug LIKE CONCAT('%', #{q}, '%')
+        ORDER BY t.id ASC
+        LIMIT 3
+    </select>
+
+</mapper>

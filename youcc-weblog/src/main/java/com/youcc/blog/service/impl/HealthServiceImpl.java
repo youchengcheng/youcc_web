@@ -46,6 +46,9 @@ public class HealthServiceImpl implements HealthService {
     private SearchProperties searchProperties;
 
     @Resource
+    private com.youcc.blog.search.SearchAvailability searchAvailability;
+
+    @Resource
     private MinioClient minioClient;
 
     @Resource
@@ -107,10 +110,13 @@ public class HealthServiceImpl implements HealthService {
     }
 
     /**
-     * 搜索探测：M2 仅依据开关；M4 接入 Meilisearch 后改为真实探测并缓存 30s。
+     * 搜索探测：开关关闭为 DISABLED；开启时用 SearchAvailability（30s 缓存）判断 Meilisearch 健康。
      */
     private String checkSearch() {
-        return searchProperties.isEnabled() ? UP : DISABLED;
+        if (!searchProperties.isEnabled()) {
+            return DISABLED;
+        }
+        return searchAvailability.isAvailable() ? UP : DOWN;
     }
 
     /**

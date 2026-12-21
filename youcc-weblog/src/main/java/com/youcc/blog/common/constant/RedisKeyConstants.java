@@ -24,6 +24,18 @@ public final class RedisKeyConstants {
     /** 登录失败锁定标记：按 IP 写入，有效期即锁定时长 */
     public static final String AUTH_LOGIN_LOCK_PREFIX = "blog:rl:login:lock:";
 
+    /** 搜索接口频率限制：按 IP 计数，30 次/分钟（含联想） */
+    public static final String SEARCH_RATE_PREFIX = "blog:rl:search:";
+
+    /** 搜索热词：按天 ZSET，成员为关键词，分数为次数 */
+    public static final String SEARCH_HOT_PREFIX = "blog:search:hot:";
+
+    /** 搜索索引全量重建锁（防并发重建） */
+    public static final String SEARCH_REBUILD_LOCK = "blog:lock:search:rebuild";
+
+    /** 搜索索引上次全量重建完成时间 */
+    public static final String SEARCH_REBUILD_LAST = "blog:search:rebuild:last";
+
     private RedisKeyConstants() {
     }
 
