@@ -18,9 +18,11 @@ public class SearchAvailability {
     /** 探测结果缓存时长（毫秒） */
     private static final long CACHE_MILLIS = 30_000L;
 
+    /** 搜索配置（enabled 开关） */
     @Resource
     private SearchProperties searchProperties;
 
+    /** Meilisearch 客户端 */
     @Resource
     private Client meiliClient;
 
@@ -34,13 +36,16 @@ public class SearchAvailability {
      * 搜索是否可用：开关开启且 Meilisearch 健康。结果缓存 30 秒。
      */
     public boolean isAvailable() {
+        // 开关关闭视为不可用，直接返回，不探测也不缓存
         if (!searchProperties.isEnabled()) {
             return false;
         }
         long now = System.currentTimeMillis();
+        // 30 秒内直接复用上次探测结果，避免每个请求都访问 Meilisearch
         if (now - checkedAt < CACHE_MILLIS) {
             return healthy;
         }
+        // 缓存过期：重新探测并刷新时间戳
         healthy = probe();
         checkedAt = now;
         return healthy;
@@ -56,6 +61,7 @@ public class SearchAvailability {
         try {
             return meiliClient.isHealthy();
         } catch (Exception e) {
+            // 网络不通/超时等统一按不可用处理，由调用方降级
             log.warn("Meilisearch 健康探测失败: {}", e.toString());
             return false;
         }

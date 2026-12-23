@@ -23,14 +23,17 @@ import java.util.Map;
 @Component
 public class MeiliSearchClient {
 
+    /** 搜索配置（索引名等） */
     @Resource
     private SearchProperties searchProperties;
 
+    /** Meilisearch 客户端（由 MeiliConfig 创建） */
     @Resource
     private Client meiliClient;
 
     /**
-     * 搜索结果内部结构。
+     * 搜索结果内部结构：documents 为命中文档原始 Map（含高亮字段），
+     * estimatedTotal 为总数，tookMs 为 Meilisearch 处理耗时。
      */
     public record Hits(List<Map<String, Object>> documents, long estimatedTotal, long tookMs) {
     }
@@ -45,15 +48,19 @@ public class MeiliSearchClient {
      * @param size     每页条数
      */
     public Hits search(String keyword, String filter, String sort, int page, int size) {
+        // 定位到文章索引
         Index index = meiliClient.index(searchProperties.getIndexName());
+        // Meilisearch 用 limit + offset 分页，page 从 1 开始需换算成偏移量
         SearchRequest searchRequest = SearchRequest.builder()
                 .q(keyword)
                 .limit(size)
                 .offset((page - 1) * size)
+                // 对标题、摘要、正文做命中高亮，返回结果中会带 <mark> 标签
                 .attributesToHighlight(new String[]{"title", "summary", "content"})
                 .highlightPreTag("<mark>")
                 .highlightPostTag("</mark>")
                 .build();
+        // 过滤/排序表达式均为 Meilisearch 语法，空值时不设置，避免传入空串被拒绝
         if (filter != null && !filter.isBlank()) {
             searchRequest.setFilter(new String[]{filter});
         }
@@ -61,15 +68,16 @@ public class MeiliSearchClient {
             searchRequest.setSort(new String[]{sort});
         }
         Searchable result = index.search(searchRequest);
+        // 命中结果转为通用 Map 列表，保留 SDK 附加的高亮字段
         List<Map<String, Object>> documents = new ArrayList<>();
         if (result.getHits() != null) {
             for (Map<String, Object> hit : result.getHits()) {
                 documents.add(hit);
             }
         }
+        // Searchable 接口只保证 getHits()；总数暂时用当前页条数近似
         long total = documents.size();
         long took = result.getProcessingTimeMs();
-        // Searchable 接口只保证 getHits()；总数用当前页条数近似
         return new Hits(documents, total, took);
     }
 }

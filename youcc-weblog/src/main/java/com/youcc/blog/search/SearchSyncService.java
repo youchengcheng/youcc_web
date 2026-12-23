@@ -44,24 +44,31 @@ public class SearchSyncService {
     /** waitForTask 默认超时（毫秒） */
     private static final long WAIT_TIMEOUT_MS = 10_000L;
 
+    /** 搜索配置（开关、索引名） */
     @Resource
     private SearchProperties searchProperties;
 
+    /** Meilisearch 客户端 */
     @Resource
     private Client meiliClient;
 
+    /** JSON 工具（文档序列化） */
     @Resource
     private JsonUtils jsonUtils;
 
+    /** 文章 Mapper（按事件中的文章 ID 读取最新数据） */
     @Resource
     private ArticleMapper articleMapper;
 
+    /** 文章-标签关联 Mapper */
     @Resource
     private ArticleTagMapper articleTagMapper;
 
+    /** 分类 Mapper */
     @Resource
     private CategoryMapper categoryMapper;
 
+    /** 标签 Mapper */
     @Resource
     private TagMapper tagMapper;
 
@@ -77,7 +84,7 @@ public class SearchSyncService {
         try {
             String indexName = searchProperties.getIndexName();
             Index index = meiliClient.index(indexName);
-            // 删除/撤回：从索引移除文档
+            // 删除/撤回：不查库，直接按文章 ID 从索引移除文档
             boolean remove = event.action() == ArticleChangedEvent.Action.DELETED
                     || event.action() == ArticleChangedEvent.Action.UNPUBLISHED;
             if (remove) {
@@ -94,11 +101,13 @@ public class SearchSyncService {
                 log.info("搜索索引移除草稿/不存在文档 id={}", event.articleId());
                 return;
             }
+            // 已发布：构造文档并覆盖写入
             ArticleDocument doc = toDocument(article);
             TaskInfo task = index.addDocuments(jsonUtils.toJson(List.of(doc)));
             meiliClient.waitForTask(task.getTaskUid());
             log.info("搜索索引同步文档 id={} slug={} action={}", article.getId(), article.getSlug(), event.action());
         } catch (Exception e) {
+            // 同步失败不影响业务，后台可通过单条重建/全量重建修复
             log.warn("搜索索引同步失败 id={} action={}（可后台单条重建修复）: {}",
                     event.articleId(), event.action(), e.toString());
         }
@@ -113,6 +122,7 @@ public class SearchSyncService {
         }
         try {
             Index index = meiliClient.index(searchProperties.getIndexName());
+            // 未发布/不存在：删除索引文档（不存在时无需处理）
             if (article == null || article.getStatus() != 1) {
                 if (article != null) {
                     TaskInfo task = index.deleteDocument(String.valueOf(article.getId()));
@@ -120,6 +130,7 @@ public class SearchSyncService {
                 }
                 return;
             }
+            // 已发布：覆盖写入
             ArticleDocument doc = toDocument(article);
             TaskInfo task = index.addDocuments(jsonUtils.toJson(List.of(doc)));
             meiliClient.waitForTask(task.getTaskUid());
@@ -153,6 +164,7 @@ public class SearchSyncService {
             TaskInfo task = index.addDocuments(jsonUtils.toJson(documents));
             meiliClient.waitForTask(task.getTaskUid());
         } catch (Exception e) {
+            // 批量写入失败需中断整个重建流程，向上抛出由 Runner 标记错误
             throw new IllegalStateException("批量写入索引失败: " + e.getMessage(), e);
         }
     }
@@ -177,10 +189,12 @@ public class SearchSyncService {
      * 文章实体转索引文档（批量查询分类与标签，避免 N+1）。
      */
     public ArticleDocument toDocument(Article article) {
+        // 分类按 ID 查询（可能为空）
         Category category = article.getCategoryId() == null
                 ? null
                 : categoryMapper.selectById(article.getCategoryId());
 
+        // 先查文章-标签关联，再一次性批量查标签详情
         List<ArticleTag> links = articleTagMapper.selectList(
                 Wrappers.<ArticleTag>lambdaQuery().eq(ArticleTag::getArticleId, article.getId()));
         List<Long> tagIds = links.stream().map(ArticleTag::getTagId).toList();
@@ -198,6 +212,7 @@ public class SearchSyncService {
                 .tagIds(tags.stream().map(Tag::getId).toList())
                 .tags(tags.stream().map(Tag::getName).toList())
                 .tagSlugs(tags.stream().map(Tag::getSlug).toList())
+                // 发布时间统一转 UTC epoch 秒，供筛选年份与排序
                 .publishedAt(article.getPublishedAt() == null
                         ? null
                         : article.getPublishedAt().toEpochSecond(ZoneOffset.UTC))
@@ -215,6 +230,7 @@ public class SearchSyncService {
         }
         List<Long> articleIds = articles.stream().map(Article::getId).toList();
 
+        // 收集本批所有分类 ID，一次性批量查询
         Set<Long> categoryIds = articles.stream()
                 .map(Article::getCategoryId)
                 .filter(java.util.Objects::nonNull)
@@ -226,12 +242,14 @@ public class SearchSyncService {
             }
         }
 
+        // 一次性查出本批文章的标签关联，按文章 ID 分组
         List<ArticleTag> links = articleTagMapper.selectList(
                 Wrappers.<ArticleTag>lambdaQuery().in(ArticleTag::getArticleId, articleIds));
         Map<Long, List<Long>> tagIdMap = new LinkedHashMap<>();
         for (ArticleTag link : links) {
             tagIdMap.computeIfAbsent(link.getArticleId(), k -> new ArrayList<>()).add(link.getTagId());
         }
+        // 再一次性批量查询所有涉及到的标签详情
         Set<Long> allTagIds = tagIdMap.values().stream().flatMap(List::stream).collect(Collectors.toSet());
         Map<Long, Tag> tagMap = new LinkedHashMap<>();
         if (!allTagIds.isEmpty()) {
@@ -240,6 +258,7 @@ public class SearchSyncService {
             }
         }
 
+        // 基于上面的 Map 组装文档，避免逐篇查库
         List<ArticleDocument> documents = new ArrayList<>(articles.size());
         for (Article article : articles) {
             Category category = article.getCategoryId() == null ? null : categoryMap.get(article.getCategoryId());

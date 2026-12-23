@@ -38,15 +38,19 @@ public class SearchIndexInitializer implements ApplicationRunner {
             "要", "会", "能", "可", "想", "应", "该", "需", "须", "得", "着", "过", "啊", "呢", "吗", "吧"
     };
 
+    /** 搜索配置（开关、索引名） */
     @Resource
     private SearchProperties searchProperties;
 
+    /** Meilisearch 客户端 */
     @Resource
     private Client meiliClient;
 
+    /** 站点设置 Mapper（读取搜索同义词配置） */
     @Resource
     private SettingMapper settingMapper;
 
+    /** JSON 工具（解析同义词配置） */
     @Resource
     private JsonUtils jsonUtils;
 
@@ -66,15 +70,21 @@ public class SearchIndexInitializer implements ApplicationRunner {
             } catch (Exception ex) {
                 log.info("Meilisearch 索引 {} 不存在，开始创建", indexName);
                 TaskInfo createTask = meiliClient.createIndex(indexName, "id");
+                // 等待创建任务完成，之后才能下发设置
                 meiliClient.waitForTask(createTask.getTaskUid());
             }
 
+            // 每次启动覆盖下发索引设置，保证与文档约定一致
             Settings settings = new Settings();
+            // 可检索字段：标题、摘要、标签、分类名、纯文本正文
             settings.setSearchableAttributes(new String[]{"title", "summary", "tags", "categoryName", "content"});
+            // 可筛选字段：分类/标签别名、发布时间、状态、文章 ID
             settings.setFilterableAttributes(new String[]{
                     "categorySlug", "categoryId", "tagSlugs", "publishedAt", "status", "id"
             });
+            // 可排序字段：发布时间、浏览量
             settings.setSortableAttributes(new String[]{"publishedAt", "views"});
+            // 排序规则：标准相关度规则之后，以发布时间倒序兜底（同分新文章优先）
             settings.setRankingRules(new String[]{
                     "words", "typo", "proximity", "attribute", "sort", "exactness", "publishedAt:desc"
             });
