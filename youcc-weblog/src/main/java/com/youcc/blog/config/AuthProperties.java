@@ -14,8 +14,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class AuthProperties {
 
     /** 令牌有效期（天） */
-    private int expireDays = 7;
+    private int expireDays;
 
     /** 剩余有效期低于该值（天）时自动续期 */
-    private int renewThresholdDays = 3;
+    private int renewThresholdDays;
 }

@@ -13,17 +13,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class SearchProperties {
 
     /** 搜索总开关；关闭后搜索走 MySQL FULLTEXT 降级 */
-    private boolean enabled = true;
+    private boolean enabled;
 
     /** Meilisearch 服务地址 */
-    private String host = "http://localhost:7700";
+    private String host;
 
     /** Meilisearch master key */
-    private String apiKey = "dev-master-key-change-me";
+    private String apiKey;
 
     /** 索引名 */
-    private String indexName = "articles";
+    private String indexName;
 
     /** 请求超时（毫秒） */
-    private int timeoutMs = 1500;
+    private int timeoutMs;
 }
